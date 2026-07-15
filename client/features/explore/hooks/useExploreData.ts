@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
-import { fetchExploreExercises, fetchExploreFoods } from '../api/exploreApi';
+import { fetchExploreExercises, fetchExploreFoods } from '@/features/explore/api/exploreApi';
 import useAuth from '@/context/authContext';
 
 export function useExploreData() {

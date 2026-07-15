@@ -1,4 +1,4 @@
-import CarouselComponent from "./CarouselComponent";
+import CarouselComponent from "@/components/ui/CarouselComponent";
 import React from "react";
 import { View, Image } from "react-native";
 

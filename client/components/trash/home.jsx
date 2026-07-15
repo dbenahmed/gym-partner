@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, Button } from "react-native";
 import React from "react";
 import { useContext } from "react";
-import { AuthContext } from "../contex/authcontex";
+import { AuthContext } from "@/components/contex/authcontex";
 import { useRouter } from "expo-router";
 export default function Home() {
   const { logout } = useContext(AuthContext);

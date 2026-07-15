@@ -1,8 +1,8 @@
 import bcrypt from "bcrypt";
 import dotenv from "dotenv";
 import db from "@/db/index.js";
-import * as schema from "../schemas/schema.js";
-import { config } from "../../config/env.js"
+import * as schema from "@/db/schemas/schema.js";
+import { config } from "@/config/env.js"
 
 
 const main = async () => {

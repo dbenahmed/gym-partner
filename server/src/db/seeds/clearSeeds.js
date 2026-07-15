@@ -1,6 +1,6 @@
 import db from "@/db/index.js";
 import { reset } from "drizzle-seed";
-import { schema } from "../../config/database"
+import { schema } from "@/config/database"
 
 await reset(db, schema)
 

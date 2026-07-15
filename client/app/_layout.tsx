@@ -8,7 +8,7 @@ import { Dimensions, StatusBar, useColorScheme, View } from "react-native";
 import * as SystemUI from "expo-system-ui";
 import useThemeContext from "@/context/themeContext";
 import { LinearGradient } from "expo-linear-gradient";
-import "../styles/globals.css";
+import "@/styles/globals.css";
 
 export default function RootLayout() {
   useFonts({

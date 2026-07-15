@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import SetsContainer from './setsContainer';
+import SetsContainer from '@/features/training/components/setsContainer';
 import Button from '@/components/ui/Button.jsx';
 import useThemeContext from '@/context/themeContext';
 

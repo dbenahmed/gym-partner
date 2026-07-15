@@ -1,5 +1,5 @@
 import { config } from "@/config/env.js";
-import * as authService from "../services/auth.service";
+import * as authService from "@/modules/auth/services/auth.service";
 import { Request, Response } from 'express';
 import { HttpError } from "@/core/errors/errors.js";
 import asyncHandler from "express-async-handler";
