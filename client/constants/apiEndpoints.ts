@@ -1,4 +1,4 @@
-import { defaultUrl } from "./constants";
+import { defaultUrl } from "@/constants/constants";
 
 export const API_ENDPOINTS = {
   // WORKOUT - COLLECTIONS
