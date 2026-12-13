@@ -23,15 +23,12 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
         // get the token from the request
         const token = await getAccessToken(req, res);
         if (!token) {
-            console.log("No token provided or invalid format")
             return res.status(401).json({ message: 'No token provided or invalid format' });
         }
         // Verify the token using your secret key
-        const decoded = jwt.verify(token, config.jwtSecret || 'your-secret-key') as JwtCustomPayloadInterface;
-        console.log(decoded)
+        const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"] }) as JwtCustomPayloadInterface;
         // verify userId is inside the decoded access token, and backward compatibility for old tokens
         if (!decoded.id) {
-            console.log("Access token outdated or invalid. Please log in again.")
             res.status(401).json({ success: false, message: "Access token outdated or invalid. Please log in again." })
             return;
         }
@@ -51,9 +48,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
             if (error.name === 'TokenExpiredError') {
                 return res.status(401).json({ message: 'Token has expired' });
             }
-            if (error.name === 'JsonWebTokenError') {
-                return res.status(401).json({ message: 'Invalid token' });
-            }
+            return res.status(401).json({ message: 'Invalid token' });
         } else {
             return res.status(500).json({ message: 'Authentication failed', error: error.message });
         }

@@ -2,7 +2,7 @@ import * as repo from '@/modules/workout-sessions/repositories/workout-sessions.
 import verifyPlanCreatedByUser from "@/core/utils/verifyPlanWasCreatedByUser.js";
 import Errors from "@/core/errors/errors.js";
 
-export const createWorkoutSessionService = async (userId: number, planId: number | undefined, name: string, note: string | undefined, rating: number | undefined, startTime: Date, endTime: Date | undefined, exercisesArray: any[]) => {
+export const createWorkoutSessionService = async (userId: number, planId: number | undefined, name: string, note: string | undefined, rating: number | null | undefined, startTime: Date, endTime: Date | undefined, exercisesArray: any[]) => {
     const dateString = startTime.toISOString().split('T')[0];
     const nameExists = await repo.findSessionByNameAndDate(userId, name, dateString);
     
@@ -27,18 +27,11 @@ export const createWorkoutSessionService = async (userId: number, planId: number
         starttime: startTime,
         endtime: endTime ? endTime : null,
         note: note ? note : null,
-        rating: rating ? rating : null,
+        rating: rating ?? null,
         createdBy: userId,
     };
 
     const finished = await repo.createWorkoutSessionTransaction(sessionData, exercisesArray);
-    
-    if (!finished.success) {
-        const error = new Error(finished.message);
-        (error as any).statusCode = finished.statusCode || 500;
-        throw error;
-    }
-    
     return finished.data;
 };
 
@@ -83,24 +76,16 @@ export const getWorkoutSessionDetailsService = async (sessionId: number, userId:
     return { session: responseSessions, exercises: responseExercises };
 };
 
-export const updateWorkoutSessionService = async (sessionId: number, newSessionName: string | undefined, newExercises: any[]) => {
-    const checkTheSession = await repo.findSessionById(sessionId);
-    if (checkTheSession.length === 0) {
-        throw new Errors.BadRequestError("the session is not exist verify the id !");
-    }
-
-    if (newSessionName) {
-        await repo.updateSessionName(sessionId, newSessionName);
-    }
-    if (newExercises) {
-        await repo.replaceSessionExercises(sessionId, newExercises);
+export const updateWorkoutSessionService = async (sessionId: number, userId: number, newSessionName: string | undefined, newExercises: any[] | undefined) => {
+    const updated = await repo.updateSessionTransaction(sessionId, userId, newSessionName, newExercises);
+    if (!updated) {
+        throw new Errors.NotFoundError("Session not found");
     }
 };
 
-export const deleteWorkoutSessionService = async (sessionId: number) => {
-    const checkTheSession = await repo.findSessionById(sessionId);
-    if (checkTheSession.length === 0) {
-        throw new Errors.BadRequestError("the session is not deleted verify the id !");
+export const deleteWorkoutSessionService = async (sessionId: number, userId: number) => {
+    const deleted = await repo.deleteSessionTransaction(sessionId, userId);
+    if (!deleted) {
+        throw new Errors.NotFoundError("Session not found");
     }
-    await repo.deleteSessionTransaction(sessionId);
 };

@@ -52,9 +52,3 @@ export const deleteUserCustomFood = asyncHandler(async (req: Request, res: Respo
                     message: "the food is deleted successfully"
                 });
         });
-
-// Update a custom meal
-// todo : to be implemented
-export const updateUserCustomFood = (req: Request, res: Response) => {
-    // To be implemented
-};

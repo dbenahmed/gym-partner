@@ -19,10 +19,10 @@ export const createWorkoutSession = asyncHandler(async (req: Request, res: Respo
                 // Parse the endTime if it exists, otherwise leave it as undefined
                 const endTime = req.body.endTime ? new Date(req.body.endTime) : undefined;
 
-                // Validation: Check if rating is provided and strictly within the 0 to 5 range
-                if (rating === null || rating === undefined || rating > 5 || rating < 0) {
+                // Validation: Allow null/undefined rating, or an integer strictly within 0 to 5
+                if (rating != null && (!Number.isInteger(rating) || rating < 0 || rating > 5)) {
                     // Return a 400 Bad Request status with an error message if the rating is invalid
-                    res.status(400).json({ success: false, message: "Rating must be between 0 and 5" });
+                    res.status(400).json({ success: false, message: "Rating must be an integer between 0 and 5" });
                     // Exit the function early
                     return;
                 }
@@ -143,16 +143,16 @@ export const logSetForExercise = asyncHandler(async (req: Request, res: Response
 // Controller to update an existing workout session
 export const updateWorkoutSession = asyncHandler(async (req: Request, res: Response): Promise<void> => {
 
-                // Destructure the expected fields from the request body
-                const { sessionId, newSessionName, newExercises } = req.body;
+                const userId = req.user as number;
+                const sessionId = Number(req.params.sessionId);
 
-                // Validation: Ensure the sessionId is provided
-                if (!sessionId) {
-                    // Return a 400 Bad Request if the sessionId is missing
-                    res.status(400).json({ success: false, message: "sessionId is required" });
-                    // Exit the function early
+                if (!Number.isInteger(sessionId) || sessionId <= 0) {
+                    res.status(400).json({ success: false, message: "Valid sessionId is required" });
                     return;
                 }
+
+                // Destructure the expected fields from the request body
+                const { newSessionName, newExercises } = req.body;
 
                 // Validation: Ensure at least one field (name or exercises) is provided to be updated
                 if (!newSessionName && !newExercises) {
@@ -162,8 +162,8 @@ export const updateWorkoutSession = asyncHandler(async (req: Request, res: Respo
                     return;
                 }
 
-                // Call the service layer to perform the update operation, parsing the sessionId to an integer
-                await svc.updateWorkoutSessionService(parseInt(sessionId), newSessionName, newExercises);
+                // Call the service layer to perform the update operation
+                await svc.updateWorkoutSessionService(sessionId, userId, newSessionName, newExercises);
                 
                 // Return a 200 OK status indicating the update was successful
                 res.status(200).json({ success: true, message: "Workout session updated" });
@@ -172,19 +172,16 @@ export const updateWorkoutSession = asyncHandler(async (req: Request, res: Respo
 // Controller to delete a workout session
 export const deleteWorkoutSession = asyncHandler(async (req: Request, res: Response): Promise<void> => {
 
-                // Extract the sessionId from the URL route parameters
-                const { sessionId } = req.params;
+                const userId = req.user as number;
+                const sessionId = Number(req.params.sessionId);
 
-                // Validation: Ensure the sessionId parameter is provided
-                if (!sessionId) {
-                    // Return a 400 Bad Request if the sessionId is missing
-                    res.status(400).json({ success: false, message: "sessionId is required" });
-                    // Exit the function early
+                if (!Number.isInteger(sessionId) || sessionId <= 0) {
+                    res.status(400).json({ success: false, message: "Valid sessionId is required" });
                     return;
                 }
 
-                // Call the service layer to delete the session, parsing the sessionId to an integer
-                await svc.deleteWorkoutSessionService(parseInt(sessionId));
+                // Call the service layer to delete the session
+                await svc.deleteWorkoutSessionService(sessionId, userId);
                 
                 // Return a 200 OK status indicating successful deletion
                 res.status(200).json({ success: true, message: "the session is deleted successfully  " });

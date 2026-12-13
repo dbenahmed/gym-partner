@@ -27,6 +27,7 @@ export const getAllFoodsByQueries = asyncHandler(async (req: Request, res: Respo
 // Controller to handle fetching detailed nutritional info for a specific meal
 export const getFoodDetailsById = asyncHandler(async (req: Request, res: Response): Promise<void> => {
 
+                const userId = req.user as number;
                 // Extract the mealId from the URL route parameters
                 const { mealId } = req.params;
                 
@@ -39,7 +40,7 @@ export const getFoodDetailsById = asyncHandler(async (req: Request, res: Respons
                 }
 
                 // Call the service layer, parsing the mealId into an integer, to fetch detailed info
-                const meal = await getFoodDetailsByIdService(parseInt(mealId));
+                const meal = await getFoodDetailsByIdService(parseInt(mealId), userId);
                 
                 // Validation: If no meal is returned, it means the ID does not exist in the DB
                 if (!meal) {

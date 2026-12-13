@@ -64,15 +64,22 @@ export const logUserFoodForDate = asyncHandler(async (req: Request, res: Respons
 // Update an existing meal in today's log
 export const updateUserLoggedFood = asyncHandler(async (req: Request, res: Response): Promise<void> => {
 
+                const userId = req.user as number;
                 const { servingsizeG } = req.body;
                 const { mealId } = req.params;
 
-                if (servingsizeG == null || !mealId) {
-                    res.status(400).json({ success: false, message: 'mealId and servingsizeG are required' });
+                if (!userId) {
+                    res.status(401).json({ message: 'Unauthorized' });
                     return;
                 }
 
-                await updateUserLoggedFoodService(parseInt(mealId), servingsizeG);
+                const parsedMealId = Number(mealId);
+                if (servingsizeG == null || !Number.isInteger(parsedMealId) || parsedMealId <= 0) {
+                    res.status(400).json({ success: false, message: 'Valid mealId and servingsizeG are required' });
+                    return;
+                }
+
+                await updateUserLoggedFoodService(parsedMealId, userId, servingsizeG);
 
                 res.status(200).json({
                     success: true,

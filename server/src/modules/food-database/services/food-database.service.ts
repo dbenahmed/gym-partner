@@ -4,6 +4,6 @@ export const getAllFoodsByQueriesService = async (name: string, userId: number) 
     return findAllAvailableFoods(name, userId);
 };
 
-export const getFoodDetailsByIdService = async (mealId: number) => {
-    return findFoodDetailsById(mealId);
+export const getFoodDetailsByIdService = async (mealId: number, userId: number) => {
+    return findFoodDetailsById(mealId, userId);
 };

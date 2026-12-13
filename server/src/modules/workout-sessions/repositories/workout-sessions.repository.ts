@@ -1,6 +1,7 @@
-import { and, between, eq, sql } from "drizzle-orm";
+import { and, between, eq, inArray, sql } from "drizzle-orm";
 import db from "@/db/index.js";
 import { exercises, sessions, setsOfSessionsExercises } from "@/db/schemas/schema.js";
+import Errors from "@/core/errors/errors.js";
 
 export const findSessionByNameAndDate = async (userId: number, name: string, dateString: string) => {
     return db.query.sessions.findFirst({
@@ -47,82 +48,108 @@ export const findExerciseById = async (exerciseId: number) => {
     });
 };
 
-export const updateSessionName = async (sessionId: number, name: string) => {
-    return db.update(sessions).set({ name }).where(eq(sessions.id, sessionId));
-};
-
-export const replaceSessionExercises = async (sessionId: number, newExercises: any[]) => {
+export const updateSessionTransaction = async (
+    sessionId: number,
+    userId: number,
+    newSessionName: string | undefined,
+    newExercises: any[] | undefined
+) => {
     return db.transaction(async (tx) => {
-        await tx.delete(setsOfSessionsExercises).where(eq(setsOfSessionsExercises.sessionId, sessionId));
-        for (const ele of newExercises) {
-            await tx.insert(setsOfSessionsExercises).values({
-                sessionId: sessionId,
-                exerciseId: ele.exerciseId,
-                creationdate: ele.creationdate,
-                order: ele.order,
-                weight: ele.weight,
-                reps: ele.reps,
-                unit: ele.unit || [],
-            });
+        const matched = newSessionName
+            ? await tx
+                .update(sessions)
+                .set({ name: newSessionName })
+                .where(and(eq(sessions.id, sessionId), eq(sessions.createdBy, userId)))
+                .returning({ id: sessions.id })
+            : await tx
+                .select({ id: sessions.id })
+                .from(sessions)
+                .where(and(eq(sessions.id, sessionId), eq(sessions.createdBy, userId)));
+
+        if (matched.length === 0) {
+            return false;
         }
+
+        if (newExercises) {
+            await tx.delete(setsOfSessionsExercises).where(eq(setsOfSessionsExercises.sessionId, sessionId));
+            if (newExercises.length > 0) {
+                await tx.insert(setsOfSessionsExercises).values(
+                    newExercises.map((ele) => ({
+                        sessionId,
+                        exerciseId: ele.exerciseId,
+                        creationdate: ele.creationdate,
+                        order: ele.order,
+                        weight: ele.weight,
+                        reps: ele.reps,
+                        unit: ele.unit || [],
+                    }))
+                );
+            }
+        }
+
+        return true;
     });
 };
 
 export const createWorkoutSessionTransaction = async (sessionData: any, exercisesArray: any[]) => {
+    const validatedExercises = exercisesArray.map((exo) => {
+        if (!exo || typeof exo.id !== "number" || !Array.isArray(exo.sets)) {
+            throw new Errors.BadRequestError("Each exercise must include a valid id and sets array");
+        }
+
+        const weights = exo.sets.map((set: any) => set.weight);
+        const units = exo.sets.map((set: any) => set.unit);
+        const reps = exo.sets.map((set: any) => set.reps);
+
+        if (weights.length !== units.length || weights.length !== reps.length) {
+            throw new Errors.BadRequestError("The number of weights, units and reps are not the same");
+        }
+
+        return {
+            id: exo.id,
+            weights,
+            units,
+            reps,
+            order: exo.order,
+        };
+    });
+
     return db.transaction(async (tx) => {
+        if (validatedExercises.length > 0) {
+            const uniqueIds = [...new Set(validatedExercises.map((exo) => exo.id))];
+            const foundExercises = await tx
+                .select({ id: exercises.id })
+                .from(exercises)
+                .where(inArray(exercises.id, uniqueIds));
+
+            if (foundExercises.length !== uniqueIds.length) {
+                throw new Errors.NotFoundError("Exercise not found");
+            }
+        }
+
         const createdSessions = await tx
             .insert(sessions)
             .values(sessionData)
             .returning({ id: sessions.id });
-        
+
         const createdSession = createdSessions[0].id;
 
-        const exercisesValidation = await Promise.all(
-            exercisesArray.map(async (exo) => {
-                const foundExercise = await tx.query.exercises.findFirst({
-                    where: eq(exercises.id, exo.id),
-                });
-                if (!foundExercise) {
-                    return { success: false, statusCode: 404, message: "Exercise not found" };
-                }
-
-                const weights = exo.sets.map((set: any) => set.weight);
-                const units = exo.sets.map((set: any) => set.unit);
-                const reps = exo.sets.map((set: any) => set.reps);
-
-                if (weights.length !== units.length || weights.length !== reps.length) {
-                    return { success: false, statusCode: 400, message: "The number of weights, units and reps are not the same" };
-                }
-
-                return {
-                    success: true,
-                    data: {
-                        id: exo.id,
-                        weights,
-                        units,
-                        reps,
-                        order: exo.order,
-                    },
-                };
-            })
-        );
-
-        if (!exercisesValidation.every((exo) => exo.success)) {
-            const failedExo = exercisesValidation.find(exo => !exo.success);
+        if (validatedExercises.length === 0) {
             return {
-                success: false,
-                message: failedExo?.message,
-                statusCode: failedExo?.statusCode,
+                success: true,
+                message: "Session created successfully",
+                statusCode: 201,
+                data: [],
             };
         }
 
-        const objects = exercisesValidation.map((exo: any) => ({
-            exerciseId: exo.data.id,
+        const objects = validatedExercises.map((exo) => ({
+            exerciseId: exo.id,
             sessionId: createdSession,
-            weight: exo.data.weights,
-            unit: exo.data.units,
-            reps: exo.data.reps,
-            order: exo.data.order,
+            weight: exo.weights,
+            unit: exo.units,
+            reps: exo.reps,
+            order: exo.order,
         }));
 
         const insertedExo = await tx.insert(setsOfSessionsExercises).values(objects).returning();
@@ -136,9 +163,18 @@ export const createWorkoutSessionTransaction = async (sessionData: any, exercise
     });
 };
 
-export const deleteSessionTransaction = async (sessionId: number) => {
+export const deleteSessionTransaction = async (sessionId: number, userId: number) => {
     return db.transaction(async (tx) => {
-        await tx.delete(sessions).where(eq(sessions.id, sessionId));
+        const deleted = await tx
+            .delete(sessions)
+            .where(and(eq(sessions.id, sessionId), eq(sessions.createdBy, userId)))
+            .returning({ id: sessions.id });
+
+        if (deleted.length === 0) {
+            return false;
+        }
+
         await tx.delete(setsOfSessionsExercises).where(eq(setsOfSessionsExercises.sessionId, sessionId));
+        return true;
     });
 };

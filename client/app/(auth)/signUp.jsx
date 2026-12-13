@@ -1,57 +1,139 @@
 import {
-  Image,
   StyleSheet,
   View,
   Text,
   TouchableOpacity,
   TextInput,
   Pressable,
+  ImageBackground,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import useAuth from "@/context/authContext";
 import SplashScreen from "@/components/ui/SplashScreen";
-import { Alert } from "react-native";
 import { validatePassword, validateUsername, validateName } from "@/utils/validation";
-import { ImageBackground } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import useThemeContext from "@/context/themeContext";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 export default function SignUp() {
+  const { colors } = useThemeContext();
 
-
-  const { colors, theme } = useThemeContext();
-
-
-  const styles = useMemo(() => StyleSheet.create({
-    textInput: {
-      borderWidth: 2,
-      width: "100%",
-      padding: 15,
-      borderRadius: 50,
-      fontSize: 16,
-      marginTop: 20,
-      borderColor: colors.tint,
-      color: colors.text,
-      paddingLeft: 60,
-    },
-    backgroundLog: {
-      flex: 1,
-      width: "100%",
-      height: "100%",
-      position: "relative",
-    },
-    inputContainer: {
-      width: "100%",
-      position: "relative",
-    },
-    icon: {
-      position: "absolute",
-      top: "50%",
-      left: "19",
-    },
-  }), [theme]);
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        container: {
+          flex: 1,
+          backgroundColor: colors.background,
+        },
+        headerBanner: {
+          height: 168,
+          width: "100%",
+        },
+        headerScrim: {
+          flex: 1,
+          backgroundColor: "rgba(15, 23, 42, 0.72)",
+          justifyContent: "flex-end",
+          paddingHorizontal: 24,
+          paddingBottom: 24,
+        },
+        brandTag: {
+          color: "#93C5FD",
+          fontFamily: "outfitb",
+          fontSize: 12,
+          letterSpacing: 1.2,
+          marginBottom: 4,
+        },
+        headerTitle: {
+          color: "#FFFFFF",
+          fontFamily: "outfitb",
+          fontSize: 26,
+        },
+        headerSubtitle: {
+          color: "#CBD5E1",
+          fontFamily: "outfitr",
+          fontSize: 13,
+          marginTop: 2,
+        },
+        formSheet: {
+          flex: 1,
+          backgroundColor: colors.surface,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          marginTop: -18,
+          paddingHorizontal: 24,
+          paddingTop: 24,
+          paddingBottom: 32,
+          borderTopWidth: 1,
+          borderColor: colors.border,
+        },
+        nameRow: {
+          flexDirection: "row",
+          gap: 12,
+        },
+        fieldGroup: {
+          marginBottom: 14,
+          flex: 1,
+        },
+        fieldLabel: {
+          fontSize: 13,
+          fontFamily: "outfitb",
+          color: colors.textSecondary,
+          marginBottom: 6,
+        },
+        inputRow: {
+          flexDirection: "row",
+          alignItems: "center",
+          backgroundColor: colors.surfaceSecondary,
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: 14,
+          paddingHorizontal: 12,
+        },
+        textInput: {
+          flex: 1,
+          paddingVertical: 13,
+          paddingLeft: 8,
+          fontSize: 15,
+          fontFamily: "outfitr",
+          color: colors.text,
+        },
+        submitButton: {
+          paddingVertical: 15,
+          backgroundColor: colors.tint,
+          width: "100%",
+          marginTop: 10,
+          borderRadius: 14,
+          alignItems: "center",
+        },
+        submitButtonText: {
+          color: colors.onTint,
+          fontSize: 16,
+          fontFamily: "outfitb",
+        },
+        footerRow: {
+          flexDirection: "row",
+          justifyContent: "center",
+          alignItems: "center",
+          marginTop: 20,
+          gap: 6,
+        },
+        footerText: {
+          color: colors.textSecondary,
+          fontFamily: "outfitr",
+          fontSize: 14,
+        },
+        footerLink: {
+          color: colors.tint,
+          fontFamily: "outfitb",
+          fontSize: 14,
+        },
+      }),
+    [colors]
+  );
 
   const router = useRouter();
   const [confpasword, setconfpasword] = useState("");
@@ -62,19 +144,27 @@ export default function SignUp() {
   const { register, splashLoading, setSplashLoading } = useAuth();
 
   const handleRegister = async () => {
-    console.log(username);
-
-    if (validateUsername(username).success === false) {
-      Alert.alert("Error", validateUsername(username).message);
-      return;
-    } else if (validateName(firstName).success === false) {
-      Alert.alert("Error", validatePassword(password).message);
-      return;
-    } else if (validateName(lastName).success === false) {
-      Alert.alert("Error", validatePassword(confpasword).message);
+    const usernameCheck = validateUsername(username);
+    if (!usernameCheck.success) {
+      Alert.alert("Error", usernameCheck.message);
       return;
     }
-    if (!(confpasword === password)) {
+    const firstNameCheck = validateName(firstName);
+    if (!firstNameCheck.success) {
+      Alert.alert("Error", firstNameCheck.message);
+      return;
+    }
+    const lastNameCheck = validateName(lastName);
+    if (!lastNameCheck.success) {
+      Alert.alert("Error", lastNameCheck.message);
+      return;
+    }
+    const passwordCheck = validatePassword(password);
+    if (!passwordCheck.success) {
+      Alert.alert("Error", passwordCheck.message);
+      return;
+    }
+    if (confpasword !== password) {
       Alert.alert("Error", "Passwords Do Not Match");
       return;
     }
@@ -85,7 +175,7 @@ export default function SignUp() {
     if (res.success) {
       Alert.alert("Success", res.message);
       router.push("/(auth)/signIn");
-      setSplashLoading(false)
+      setSplashLoading(false);
     } else {
       Alert.alert("Error", res.message);
       setSplashLoading(false);
@@ -95,163 +185,134 @@ export default function SignUp() {
     return <SplashScreen />;
   }
   return (
-    <ImageBackground
-      source={require("@/assets/images/manLog.jpg")}
-      style={styles.backgroundLog}
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <LinearGradient
-        colors={[
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgb(0, 0, 0)",
-          "rgba(93, 91, 91, 0.11)",
-          "rgba(98, 96, 96, 0)",
-        ]}
-        start={{ x: 0.5, y: 1 }}
-        end={{ x: 0.5, y: 0 }}
-        style={{
-          Color: "white",
-          alignItems: "center",
-          padding: 20,
-          marginTop: "auto",
-          height: "80%",
-        }}
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-
-        <View style={styles.inputContainer}>
-
-          <MaterialCommunityIcons
-            name="account-edit-outline"
-            size={24}
-            color={colors.tint}
-            style={styles.icon}
-          />
-          <TextInput
-            placeholder="First Name"
-            value={firstName}
-            placeholderTextColor={colors.text}
-            style={styles.textInput}
-            onChangeText={(text) => setFirstName(text)}
-          />
-        </View>
-
-        <View style={styles.inputContainer}>
-
-          <MaterialCommunityIcons
-            name="account-edit-outline"
-            size={24}
-            color={colors.tint}
-            style={styles.icon}
-          />
-          <TextInput
-            placeholder="Last Name"
-            value={lastName}
-            placeholderTextColor={"#fffaf0"}
-            style={styles.textInput}
-            onChangeText={(text) => setLastName(text)}
-          />
-        </View>
-
-        <View style={styles.inputContainer}>
-          <MaterialCommunityIcons
-            name="account"
-            size={24}
-            color={colors.tint}
-            style={styles.icon}
-          />
-          <TextInput
-            placeholder="Username"
-            value={username}
-            placeholderTextColor={"#fffaf0"}
-            style={styles.textInput}
-            onChangeText={(text) => setUsername(text)}
-          />
-        </View>
-
-        <View style={styles.inputContainer}>
-          <MaterialCommunityIcons
-            name="key"
-            size={24}
-            color={colors.tint}
-            style={styles.icon}
-          />
-          <TextInput
-            placeholder="Password"
-            secureTextEntry={true}
-            placeholderTextColor={"#fffaf0"}
-            value={password}
-            style={styles.textInput}
-            onChangeText={(text) => setPassword(text)}
-          />
-        </View>
-
-        <View style={styles.inputContainer}>
-          <MaterialCommunityIcons
-            name="key"
-            size={24}
-            color={colors.tint}
-            style={styles.icon}
-          />
-          <TextInput
-            placeholder="Confirm Password"
-            secureTextEntry={true}
-            placeholderTextColor={"#fffaf0"}
-            value={confpasword}
-            style={styles.textInput}
-            onChangeText={(text) => setconfpasword(text)}
-          />
-        </View>
-        <TouchableOpacity
-          style={{
-            padding: 15,
-            backgroundColor: colors.tint,
-            width: "100%",
-            marginTop: 20,
-            borderRadius: 50,
-          }}
+        <ImageBackground
+          source={require("@/assets/images/manLog.jpg")}
+          style={styles.headerBanner}
+          resizeMode="cover"
         >
-          <Text
-            style={{
-              textAlign: "center",
-              color: "#FFFFFF",
-              fontSize: 20,
-              fontFamily: "outfitb",
-              fontWeight: "600",
-            }}
+          <View style={styles.headerScrim}>
+            <Text style={styles.brandTag}>GYM PARTNER</Text>
+            <Text style={styles.headerTitle}>Create Account</Text>
+            <Text style={styles.headerSubtitle}>
+              Set up your profile to start tracking.
+            </Text>
+          </View>
+        </ImageBackground>
+
+        <View style={styles.formSheet}>
+          <View style={styles.nameRow}>
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>First Name</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  placeholder="First"
+                  value={firstName}
+                  placeholderTextColor={colors.textMuted}
+                  style={[styles.textInput, { paddingLeft: 2 }]}
+                  onChangeText={(text) => setFirstName(text)}
+                />
+              </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Last Name</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  placeholder="Last"
+                  value={lastName}
+                  placeholderTextColor={colors.textMuted}
+                  style={[styles.textInput, { paddingLeft: 2 }]}
+                  onChangeText={(text) => setLastName(text)}
+                />
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Username</Text>
+            <View style={styles.inputRow}>
+              <MaterialCommunityIcons
+                name="account-outline"
+                size={20}
+                color={colors.tint}
+              />
+              <TextInput
+                placeholder="Choose a username"
+                value={username}
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="none"
+                style={styles.textInput}
+                onChangeText={(text) => setUsername(text)}
+              />
+            </View>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Password</Text>
+            <View style={styles.inputRow}>
+              <MaterialCommunityIcons
+                name="lock-outline"
+                size={20}
+                color={colors.tint}
+              />
+              <TextInput
+                placeholder="Create a password"
+                secureTextEntry={true}
+                placeholderTextColor={colors.textMuted}
+                value={password}
+                style={styles.textInput}
+                onChangeText={(text) => setPassword(text)}
+              />
+            </View>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Confirm Password</Text>
+            <View style={styles.inputRow}>
+              <MaterialCommunityIcons
+                name="lock-check-outline"
+                size={20}
+                color={colors.tint}
+              />
+              <TextInput
+                placeholder="Re-enter password"
+                secureTextEntry={true}
+                placeholderTextColor={colors.textMuted}
+                value={confpasword}
+                style={styles.textInput}
+                onChangeText={(text) => setconfpasword(text)}
+              />
+            </View>
+          </View>
+
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={styles.submitButton}
+            disabled={splashLoading}
             onPress={() => {
               handleRegister();
             }}
           >
-            Create account
-          </Text>
-        </TouchableOpacity>
-        <View
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            marginTop: 20,
-            gap: 10,
-          }}
-        >
-          <Text style={{ color: "#FFFFFF" }}>Already have an account?</Text>
-          <Pressable onPress={() => router.push("/(auth)/signIn")}>
-            <Text style={{ color: colors.tint, fontFamily: "outfitb" }}>
-              sign In Here
-            </Text>
-          </Pressable>
+            <Text style={styles.submitButtonText}>Create Account</Text>
+          </TouchableOpacity>
+
+          <View style={styles.footerRow}>
+            <Text style={styles.footerText}>Already have an account?</Text>
+            <Pressable onPress={() => router.push("/(auth)/signIn")}>
+              <Text style={styles.footerLink}>Sign In</Text>
+            </Pressable>
+          </View>
         </View>
-      </LinearGradient>
-    </ImageBackground>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

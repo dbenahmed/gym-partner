@@ -6,29 +6,43 @@ const themeContext = React.createContext();
 
 export const ThemeProvider = ({ children }) => {
 
-    const deviceTheme = useColorScheme();
+    const deviceTheme = useColorScheme() === 'dark' ? 'dark' : 'light';
 
+    const [theme, setTheme] = React.useState("device");
 
-    const asyncStorageTheme = AsyncStorage.getItem('theme');
-    const [theme, setTheme] = React.useState((asyncStorageTheme && ["light", "dark"].includes(asyncStorageTheme)) ? asyncStorageTheme : deviceTheme);
+    useEffect(() => {
+        let isMounted = true;
+        const loadTheme = async () => {
+            try {
+                const storedTheme = await AsyncStorage.getItem('theme');
+                if (isMounted && (storedTheme === "light" || storedTheme === "dark")) {
+                    setTheme(storedTheme);
+                }
+            } catch {
+                // Keep default device theme if storage read fails
+            }
+        };
+        loadTheme();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
 
-
-    const toggleTheme = (newTheme) => {
-        console.log('newTheme', newTheme)
-        if (newTheme === "device") {
-            console.log("settings new theme")
-            setTheme(newTheme);
-            AsyncStorage.removeItem('theme');
-        } else if (newTheme === "light" || newTheme === "dark") {
-            setTheme(newTheme);
-            AsyncStorage.setItem('theme', newTheme);
+    const toggleTheme = async (newTheme) => {
+        try {
+            if (newTheme === "device") {
+                setTheme(newTheme);
+                await AsyncStorage.removeItem('theme');
+            } else if (newTheme === "light" || newTheme === "dark") {
+                setTheme(newTheme);
+                await AsyncStorage.setItem('theme', newTheme);
+            }
+        } catch {
+            // Theme state already updated; ignore persistence error
         }
     };
 
-
-
-
-    const colors = Colors[`${theme === "device" ? deviceTheme : theme}`];
+    const colors = Colors[theme === "device" ? deviceTheme : theme] ?? Colors.light;
 
     return (
         <themeContext.Provider value={{ deviceTheme, theme, toggleTheme, colors }}>

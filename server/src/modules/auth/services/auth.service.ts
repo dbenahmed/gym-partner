@@ -61,6 +61,7 @@ export const loginUserService = async ({ username, password }: LoginUserServiceR
         lastname: user.lastname
     }
     const jwtOptions: SignOptions = {
+        algorithm: "HS256",
         expiresIn: config.jwtExpiresIn || "1d"
     }
 

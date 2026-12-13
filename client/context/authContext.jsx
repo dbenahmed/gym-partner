@@ -12,7 +12,12 @@ import * as SecureStore from 'expo-secure-store';
 const AuthContext = React.createContext();
 
 
+const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
+
 export const getTokenMobile = async () => {
+    if (!isNative) {
+        return null;
+    }
     const token = await SecureStore.getItemAsync('access-token');
     if (token) {
         return token;
@@ -31,7 +36,7 @@ export const AuthProvider = ({ children }) => {
 
     const register = async (username, password, firstname, lastname) => {
         try {
-            const { data, headers } = await axios.post(`${defaultUrl}/auth/register`, {
+            const { data } = await axios.post(`${defaultUrl}/auth/register`, {
                 username, password, firstname, lastname
             })
             if (data.success) {
@@ -53,67 +58,63 @@ export const AuthProvider = ({ children }) => {
     }
     const login = async (username, password) => {
         try {
-            console.log('logging in')
-            console.log(defaultUrl)
-            const { data, headers } = await axios.post(`${defaultUrl}/auth/login`, {
+            const { data } = await axios.post(`${defaultUrl}/auth/login`, {
                 username, password
             }, {
                 withCredentials: true
             })
-            console.log('logged')
             if (data.success) {
                 // settings up the user id and the access token into the cookie ( web ) happens automatically on the backend. or async storage ( mobile )
-                if (Platform.OS === 'ios' || Platform.OS === 'android') {
+                if (isNative) {
                     await SecureStore.setItemAsync('user-id', JSON.stringify(data.data.id));
                     await SecureStore.setItemAsync('access-token', data.data.accessToken);
                 }
-                console.log('settings user id to ', data.data.id)
                 setUserId(data.data.id)
                 setAuthenticated(data.data.accessToken);
                 return {
                     success: true, message: data.message
                 }
+            } else {
+                return {
+                    success: false,
+                    message: data.message || "Login failed",
+                }
             }
         } catch (e) {
             const errorResponse = handleError(e);
-            console.log(errorResponse)
             return errorResponse
         }
     }
     const logout = async () => {
         try {
             const token = await getTokenMobile();
-            console.log('logging out')
-            const { data } = await axios.post(
+            await axios.post(
                 `${defaultUrl}/auth/logout`,
                 {},
                 {
-                    headers: { Authorization: `Bearer ${token}` },
+                    withCredentials: true,
+                    headers: token ? { Authorization: `Bearer ${token}` } : {},
                 },
             )
-            console.log('logged out')
-            if (data.success) {
-                console.log('clearing')
-                setAuthenticated(null);
-                setUserId(null);
-                if (Platform.OS === 'ios' || Platform.OS === 'android') {
-                    await SecureStore.deleteItemAsync('user-id');
-                    await SecureStore.deleteItemAsync('access-token');
-                }
-                console.log('cleared')
-            }
+            return { success: true };
         } catch (e) {
             const errorResponse = handleError(e);
             return errorResponse
+        } finally {
+            setAuthenticated(null);
+            setUserId(null);
+            if (isNative) {
+                await SecureStore.deleteItemAsync('user-id').catch(() => {});
+                await SecureStore.deleteItemAsync('access-token').catch(() => {});
+            }
         }
     }
     const isLoggedIn = async () => {
         try {
             let header = {}
             let token = null;
-            if (Platform.OS === 'ios' || Platform.OS === 'android') {
+            if (isNative) {
                 token = await getTokenMobile();
-                console.log('token', token)
                 if (!token) {
                     return {
                         success: false,
@@ -124,21 +125,27 @@ export const AuthProvider = ({ children }) => {
                     Authorization: `Bearer ${token}`
                 }
             }
-            console.log('sending is logged in request to check if user is logged in')
             const { data } = await axios.get(`${defaultUrl}/auth/check`, {
                 timeout: 5000, // 5 seconds timeout 
                 withCredentials: true,
                 headers: header,
             });
-            console.log('data', data)
             if (data.success) {
-                let userId = await parseInt(await SecureStore.getItemAsync('user-id'));
-                console.log('validation', userId)
-                setUserId(userId);
-                setAuthenticated(token);
+                let storedUserId = null;
+                if (isNative) {
+                    const rawUserId = await SecureStore.getItemAsync('user-id');
+                    storedUserId = rawUserId ? parseInt(rawUserId, 10) : null;
+                }
+                setUserId(storedUserId);
+                setAuthenticated(token || data.accessToken || true);
                 return {
                     success: true,
                     message: data.message,
+                };
+            } else {
+                return {
+                    success: false,
+                    message: data.message || "Not authenticated",
                 };
             }
         } catch (e) {
@@ -149,30 +156,43 @@ export const AuthProvider = ({ children }) => {
 
 
     useEffect(() => {
+        let isMounted = true;
         const run = async () => {
-            const loggedIn = await isLoggedIn();
-            if (loggedIn.success) {
-                console.log('user is logged in');
-                setSplashLoading(false);
-            } else {
-                if (loggedIn.status === 408) {
-                    console.log("haha")
+            try {
+                const loggedIn = await isLoggedIn();
+                if (!isMounted) return;
+                if (loggedIn?.success) {
+                    setSplashLoading(false);
+                } else if (loggedIn?.status === 408) {
                     Alert.alert(
                         "Session Timeout",
-                        "Your session has timed out. Please log in again.",
-                        [{
-                            text: "Retry",
-                            onPress: async () => {
-                                run();
+                        "Your session has timed out. Please try again or sign in.",
+                        [
+                            {
+                                text: "Sign In",
+                                onPress: () => {
+                                    if (isMounted) setSplashLoading(false);
+                                },
                             },
-                        }],
+                            {
+                                text: "Retry",
+                                onPress: () => {
+                                    if (isMounted) run();
+                                },
+                            },
+                        ],
                     );
                 } else {
                     setSplashLoading(false);
                 }
+            } catch {
+                if (isMounted) setSplashLoading(false);
             }
         }
         run();
+        return () => {
+            isMounted = false;
+        };
     }, []);
 
 

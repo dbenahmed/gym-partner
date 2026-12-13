@@ -17,7 +17,14 @@ export const getUserByUsername = async (username: string) => {
 };
 
 export const getUserById = async (id: number) => {
-  return await db.select().from(users).where(eq(users.id, id)).limit(1);
+  return await db.select({
+    id: users.id,
+    username: users.username,
+    avatar: users.avatar,
+    email: users.email,
+    firstname: users.firstname,
+    lastname: users.lastname,
+  }).from(users).where(eq(users.id, id)).limit(1);
 };
 
 export const createUser = async (userData: userData) => {

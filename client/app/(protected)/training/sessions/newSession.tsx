@@ -8,7 +8,6 @@ import {
    StyleSheet,
    ScrollView,
    Alert,
-   Touchable,
    Platform
 } from 'react-native';
 import { useNavigation, useTheme } from '@react-navigation/native';
@@ -32,6 +31,59 @@ import { KeyboardAvoidingView } from 'react-native';
 import DateTimePicker, { DateType, useDefaultStyles } from 'react-native-ui-datepicker';
 
 
+type DraftExercise = {
+   id: string | number;
+   name: string;
+   category?: string;
+   sets: unknown[];
+   statistics?: unknown[];
+};
+
+type DraftSessionData = {
+   sessionName: string;
+   sessionNotes: string;
+   startTime: string;
+   rating: number;
+   exercises: DraftExercise[];
+};
+
+function assertDraftSessionData(data: unknown): asserts data is DraftSessionData {
+   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+      throw new TypeError(`Invalid draft session: expected object, got ${data === null ? 'null' : typeof data}`);
+   }
+   const record = data as Record<string, unknown>;
+   if (typeof record.sessionName !== 'string') {
+      throw new TypeError(`Invalid draft sessionName: expected string, got ${typeof record.sessionName}`);
+   }
+   if (typeof record.sessionNotes !== 'string') {
+      throw new TypeError(`Invalid draft sessionNotes: expected string, got ${typeof record.sessionNotes}`);
+   }
+   if (typeof record.startTime !== 'string' || Number.isNaN(new Date(record.startTime).getTime())) {
+      throw new TypeError(`Invalid draft startTime: expected valid date string, got ${String(record.startTime)}`);
+   }
+   if (typeof record.rating !== 'number' || Number.isNaN(record.rating)) {
+      throw new TypeError(`Invalid draft rating: expected number, got ${typeof record.rating}`);
+   }
+   if (!Array.isArray(record.exercises)) {
+      throw new TypeError(`Invalid draft exercises: expected array, got ${typeof record.exercises}`);
+   }
+   for (let i = 0; i < record.exercises.length; i++) {
+      const ex = record.exercises[i] as Record<string, unknown> | null;
+      if (typeof ex !== 'object' || ex === null || Array.isArray(ex)) {
+         throw new TypeError(`Invalid draft exercise at index ${i}: expected object`);
+      }
+      if (ex.id === undefined || ex.id === null) {
+         throw new TypeError(`Invalid draft exercise[${i}].id: missing id`);
+      }
+      if (typeof ex.name !== 'string') {
+         throw new TypeError(`Invalid draft exercise[${i}].name: expected string, got ${typeof ex.name}`);
+      }
+      if (!Array.isArray(ex.sets)) {
+         throw new TypeError(`Invalid draft exercise[${i}].sets: expected array, got ${typeof ex.sets}`);
+      }
+   }
+}
+
 export default function StartSession() {
 
 
@@ -43,284 +95,176 @@ export default function StartSession() {
          width: '100%',
          backgroundColor: colors.background,
          padding: 16,
-         marginBottom: 16,
+         paddingBottom: 36,
       },
-      textInput: {
-         flex: 1,
+      topCard: {
+         backgroundColor: colors.surface,
+         borderRadius: 16,
+         padding: 14,
          borderWidth: 1,
-         borderColor: colors.tint,
-         borderRadius: 8,
-         padding: 12,
-         fontSize: 12,
-         color: colors.text,
-         backgroundColor: 'transparent',
-         marginBottom: 16,
+         borderColor: colors.border,
+         marginBottom: 12,
       },
-      textInputLabel: {
-         fontSize: 14,
-         fontWeight: '500',
-         marginBottom: 6,
-         color: colors.text,
-      },
-      textArea: {
-         borderWidth: 1,
-         borderColor: '#e0e0e0',
-         borderRadius: 8,
-         padding: 12,
-         fontSize: 16,
-         backgroundColor: '#fff',
-         marginBottom: 16,
-         textAlignVertical: 'top',
-         minHeight: 100,
-      },
-      header: {
-         marginBottom: 20,
-      },
-      title: {
-         fontSize: 24,
-         fontWeight: 'bold',
-      },
-      buttonsScrollStyles: {
-         gap: 10,
-         flex: 1,
-      },
-      searchButton: {
-         flex: 1,
-         backgroundColor: colors.tint,
+      nameTimerRow: {
          flexDirection: 'row',
          alignItems: 'center',
-         justifyContent: 'center',
-         padding: 12,
-         borderRadius: 8,
-         marginBottom: 20,
+         gap: 10,
       },
-      searchButtonText: {
-         color: '#fff',
-         fontWeight: 'bold',
-         marginLeft: 8,
+      nameInput: {
+         flex: 1,
+         backgroundColor: colors.surfaceSecondary,
+         borderWidth: 1,
+         borderColor: colors.border,
+         borderRadius: 12,
+         paddingHorizontal: 12,
+         paddingVertical: 10,
+         fontSize: 15,
+         fontFamily: 'outfitb',
+         color: colors.text,
+      },
+      timerBadge: {
+         backgroundColor: colors.tint,
+         borderRadius: 12,
+         paddingHorizontal: 12,
+         paddingVertical: 10,
+         flexDirection: 'row',
+         alignItems: 'center',
+         gap: 5,
+      },
+      timerText: {
+         color: colors.onTint,
+         fontFamily: 'outfitb',
+         fontSize: 14,
+      },
+      detailsToggleRow: {
+         flexDirection: 'row',
+         justifyContent: 'space-between',
+         alignItems: 'center',
+         marginTop: 12,
+         paddingTop: 10,
+         borderTopWidth: 1,
+         borderTopColor: colors.border,
+      },
+      detailsSummaryLeft: {
+         flexDirection: 'row',
+         alignItems: 'center',
+         gap: 8,
+      },
+      detailsSummaryText: {
+         fontSize: 13,
+         fontFamily: 'outfitb',
+         color: colors.textSecondary,
+      },
+      detailsExpandedBox: {
+         marginTop: 12,
+         gap: 12,
+      },
+      textInput: {
+         borderWidth: 1,
+         borderColor: colors.border,
+         borderRadius: 12,
+         padding: 12,
+         fontSize: 14,
+         fontFamily: 'outfitr',
+         color: colors.text,
+         backgroundColor: colors.surfaceSecondary,
+      },
+      inputLabel: {
+         fontSize: 12,
+         fontFamily: 'outfitb',
+         color: colors.textSecondary,
+         marginBottom: 6,
+         textTransform: 'uppercase',
+         letterSpacing: 0.5,
+      },
+      ratingRow: {
+         flexDirection: 'row',
+         alignItems: 'center',
+         gap: 8,
+      },
+      actionRow: {
+         flexDirection: 'row',
+         gap: 10,
+         marginBottom: 14,
       },
       emptyState: {
-         flex: 1,
+         backgroundColor: colors.surface,
+         borderRadius: 16,
+         borderWidth: 1,
+         borderColor: colors.border,
          justifyContent: 'center',
          alignItems: 'center',
-         padding: 20,
+         paddingVertical: 30,
+         paddingHorizontal: 20,
+         marginTop: 4,
+      },
+      emptyStateTitle: {
+         fontFamily: 'outfitb',
+         fontSize: 16,
+         color: colors.text,
+         marginTop: 8,
       },
       emptyStateText: {
          textAlign: 'center',
-         color: colors.text,
-         fontSize: 16,
-      },
-      flatListStyle: {
-         flex: 1,
+         color: colors.textSecondary,
+         fontFamily: 'outfitr',
+         fontSize: 13,
+         marginTop: 4,
       },
       saveButton: {
          backgroundColor: colors.tint,
-         padding: 16,
-         borderRadius: 8,
+         paddingVertical: 14,
+         borderRadius: 12,
          alignItems: 'center',
-         marginVertical: 16,
+         marginTop: 14,
       },
       saveButtonText: {
-         color: '#fff',
-         fontWeight: 'bold',
-         fontSize: 16,
-      },
-      exerciseCard: {
-         backgroundColor: '#fff',
-         borderRadius: 8,
-         padding: 16,
-         marginBottom: 12,
-         shadowColor: "#000",
-         shadowOffset: { width: 0, height: 2 },
-         shadowOpacity: 0.1,
-         shadowRadius: 4,
-         elevation: 2,
-      },
-      exerciseHeader: {
-         flexDirection: 'row',
-         justifyContent: 'space-between',
-         alignItems: 'center',
-         marginBottom: 4,
-      },
-      exerciseName: {
-         fontSize: 18,
-         fontWeight: 'bold',
-      },
-      exerciseCategory: {
-         fontSize: 14,
-         color: '#666',
-         marginBottom: 12,
-      },
-      inputRow: {
-         flexDirection: 'row',
-         justifyContent: 'space-between',
-         alignItems: 'flex-end',
-         height: 60,
-      },
-      inputContainer: {
-         marginHorizontal: 4,
-         flex: 1,
-         justifyContent: 'flex-end',
-      },
-      inputLabel: {
-         fontSize: 14,
-         color: colors.text,
-         marginBottom: 4,
-      },
-      input: {
-         backgroundColor: '#f1f3f5',
-         borderRadius: 4,
-         padding: 6,
-         fontSize: 8,
-         height: 36,
-      },
-      setNumber: {
-         width: 24,
-         textAlign: 'center',
-         fontWeight: 'bold',
-         fontSize: 14,
-         color: '#555',
-         alignSelf: 'flex-end',
-         marginBottom: 8,
-      },
-      removeSetButton: {
-         padding: 8,
-         alignSelf: 'flex-end',
-         marginBottom: 4,
-      },
-      addSetButton: {
-         alignItems: 'center',
-         justifyContent: 'center',
-         width: 36,
-         height: 36,
-         borderRadius: 18,
-         backgroundColor: colors.tint,
-         alignSelf: 'center',
-         marginTop: 8,
-      },
-      previousRepsContainer: {
-         flexDirection: 'row',
-         marginTop: 8,
-         marginBottom: 12,
-         alignItems: 'center',
-         height: 30,
-      },
-      previousRepsLabel: {
-         fontSize: 12,
-         color: '#666',
-         marginRight: 6,
-      },
-      previousRepBox: {
-         backgroundColor: '#e9ecef',
-         paddingVertical: 2,
-         paddingHorizontal: 6,
-         borderRadius: 4,
-         marginRight: 4,
-         flexDirection: 'row',
-         width: '30%',
-         justifyContent: 'space-around',
-         alignItems: 'center',
-         height: 24,
-      },
-      previousRepText: {
-         fontSize: 12,
-         color: '#495057',
-         textAlign: 'center',
-      },
-      setRow: {
-         flexDirection: 'row',
-         alignItems: 'flex-end',
-         marginBottom: 8,
-         backgroundColor: '#f9f9f9',
-         borderRadius: 6,
-         padding: 8,
-         height: 76,
-      },
-      setInputsContainer: {
-         flex: 1,
-         flexDirection: 'row',
-         justifyContent: 'space-between',
-         alignItems: 'flex-end',
-         height: 60,
-      },
-      setInputGroup: {
-         flex: 1,
-         marginHorizontal: 4,
-         height: 60,
-         justifyContent: 'flex-end',
-      },
-      setInputLabel: {
-         fontSize: 12,
-         color: '#666',
-         marginBottom: 2,
-      },
-      setInput: {
-         backgroundColor: '#fff',
-         borderRadius: 4,
-         padding: 6,
-         fontSize: 14,
-         height: 36,
-         borderWidth: 1,
-         borderColor: '#e0e0e0',
-      },
-      modalContainer: {
-         margin: 0,
-         justifyContent: 'flex-end',
-      },
-      modalContent: {
-         backgroundColor: colors.background,
-         borderTopLeftRadius: 20,
-         borderTopRightRadius: 20,
-         padding: 16,
-         height: "80%",
-         shadowColor: "#000",
-         shadowOffset: { width: 0, height: -3 },
-         shadowOpacity: 0.2,
-         shadowRadius: 5,
-         elevation: 5,
-      },
-      modalHeader: {
-         flexDirection: 'row',
-         justifyContent: 'space-between',
-         alignItems: 'center',
-         padding: 16,
-         borderBottomWidth: 1,
-         borderBottomColor: '#eee',
+         color: colors.onTint,
+         fontFamily: 'outfitb',
+         fontSize: 15,
       },
       searchInput: {
-         backgroundColor: "transparent",
-         padding: 12,
+         backgroundColor: colors.surfaceSecondary,
+         paddingHorizontal: 14,
+         paddingVertical: 12,
          borderWidth: 1,
-         borderColor: colors.tint,
+         borderColor: colors.border,
          color: colors.text,
-         borderRadius: 8,
-         margin: 16,
-         fontSize: 16,
+         borderRadius: 12,
+         marginBottom: 12,
+         fontSize: 15,
+         fontFamily: 'outfitr',
       },
       searchResultItem: {
-         borderRadius: 8,
-         padding: 16,
-         borderBottomWidth: 1,
-         borderBottomColor: colors.tintLighter,
+         backgroundColor: colors.surfaceSecondary,
+         borderRadius: 12,
+         padding: 13,
+         marginBottom: 8,
+         borderWidth: 1,
+         borderColor: colors.border,
       },
       searchResultItemSelected: {
-         borderLeftWidth: 4,
+         backgroundColor: colors.tintLighter,
          borderColor: colors.tint,
+         borderLeftWidth: 4,
       },
       searchResultName: {
-         fontSize: 16,
-         fontWeight: 'bold',
+         fontSize: 15,
+         fontFamily: 'outfitb',
          color: colors.text,
       },
       searchResultCategory: {
-         fontSize: 14,
-         color: colors.text,
-         marginTop: 4,
+         fontSize: 12,
+         fontFamily: 'outfitr',
+         color: colors.textSecondary,
+         marginTop: 3,
+         textTransform: 'capitalize',
       },
       emptySearchText: {
          textAlign: 'center',
-         padding: 20,
-         color: '#666',
+         padding: 18,
+         fontFamily: 'outfitr',
+         color: colors.textSecondary,
       },
       loadingContainer: {
          flex: 1,
@@ -330,37 +274,38 @@ export default function StartSession() {
       },
       loadingText: {
          marginTop: 10,
-         fontSize: 16,
-         color: '#666',
+         fontSize: 14,
+         fontFamily: 'outfitr',
+         color: colors.textSecondary,
       },
-      categoryPicker: {
-         backgroundColor: '#f1f3f5',
-         borderRadius: 8,
-         marginVertical: 8,
-      },
-      pickerContainer: {
-         borderWidth: 1,
-         borderColor: '#e0e0e0',
-         borderRadius: 8,
-         overflow: 'hidden',
-      },
-      previousSetInfo: {
+      stepHeader: {
          flexDirection: 'row',
          alignItems: 'center',
-         marginTop: 4,
-         height: 20,
+         gap: 8,
+         marginTop: 12,
+         marginBottom: 8,
       },
-      previousSetLabel: {
-         fontSize: 11,
-         color: '#888',
-         marginRight: 4,
+      stepBadge: {
+         width: 22,
+         height: 22,
+         borderRadius: 11,
+         backgroundColor: colors.tint,
+         alignItems: 'center',
+         justifyContent: 'center',
       },
-      previousSetValue: {
-         fontSize: 11,
-         color: '#555',
-         fontWeight: '500',
+      stepBadgeText: {
+         color: colors.onTint,
+         fontFamily: 'outfitb',
+         fontSize: 12,
+      },
+      stepTitle: {
+         fontSize: 14,
+         fontFamily: 'outfitb',
+         color: colors.text,
       },
    }), [colors]);
+
+   const [showDetails, setShowDetails] = useState(false);
 
    const [modalVisible, setModalVisible] = useState(false);
    const [searchQuery, setSearchQuery] = useState('');
@@ -391,7 +336,6 @@ export default function StartSession() {
    const renderItem = useCallback(
       ({ item }: any) => (
          <SessionExerciseContainer
-            key={String(item.id)}
             item={item}
             removeExercise={removeExercise}
             updateExerciseData={updateExerciseData}
@@ -407,7 +351,8 @@ export default function StartSession() {
          try {
             const draftSessionData = await AsyncStorage.getItem(`session-data-${userId}`);
             if (draftSessionData) {
-               const extractedData = JSON.parse(draftSessionData)
+               const extractedData: unknown = JSON.parse(draftSessionData);
+               assertDraftSessionData(extractedData);
                if (extractedData.exercises.length === 0) return
                Alert.alert(
                   'Draft session found',
@@ -420,6 +365,7 @@ export default function StartSession() {
                      {
                         text: 'Yes',
                         onPress: () => {
+
                            // Draft session data exists => fill the items
                            setSessionName(extractedData.sessionName)
                            setSessionNotes(extractedData.sessionNotes)
@@ -441,6 +387,7 @@ export default function StartSession() {
             console.error('Error retrieving draft session data:', error);
          }
       }
+      console.log("imported session data", sessionData.current)
       run();
    }, []);
 
@@ -450,7 +397,9 @@ export default function StartSession() {
    useEffect(() => {
       const run = async () => {
          try {
+            console.log("1")
             setAutoSaveLoading(true)
+            console.log("2")
             sessionData.current = {
                sessionName: sessionName,
                sessionNotes: sessionNotes,
@@ -458,6 +407,7 @@ export default function StartSession() {
                rating: rating,
                exercises: exercises,
             }
+            console.log("3")
             setTimeout(() => setAutoSaveLoading(false), 1000);
             await AsyncStorage.setItem(`session-data-${userId}`, JSON.stringify(sessionData.current));
             console.log('Session data saved.');
@@ -466,8 +416,10 @@ export default function StartSession() {
          }
       }
       if (didMount.current) {
+         console.log("running the update saving data function")
          run();
       } else {
+         console.log("didMount is false turning it to true")
          didMount.current = true
       }
    }, [sessionName, sessionNotes, startTime, rating, exercises])
@@ -600,7 +552,6 @@ export default function StartSession() {
    const [isLoadingCollections, setIsLoadingCollections] = useState(false);
    const [isLoadingPlans, setIsLoadingPlans] = useState(false);
 
-   const navigation = useNavigation();
    const importCollectionsButtonPressed = async () => {
       setSelectedPlan(null);
       setSelectedCollection(null);
@@ -735,20 +686,22 @@ export default function StartSession() {
 
    const saveSession = async () => {
       const io = async () => {
-
          setLoading(true);
-         // verify session name available
-         if (validateName(sessionName).success === false) {
-            console.log('session name not valid')
-            Alert.alert('Error', validateName(sessionName).message);
-            return;
-         }
-         // verify session Note available
-         if (validateString(sessionNotes).success === false) {
-            console.log('session notes not valid')
-            Alert.alert('Error', validateName(sessionNotes).message);
-            return;
-         }
+         try {
+            // verify session name available
+            const nameCheck = validateName(sessionName);
+            if (!nameCheck.success) {
+               Alert.alert('Error', nameCheck.message);
+               return;
+            }
+            // verify session Note when provided
+            if (sessionNotes.trim() !== "") {
+               const noteCheck = validateString(sessionNotes);
+               if (!noteCheck.success) {
+                  Alert.alert('Error', noteCheck.message);
+                  return;
+               }
+            }
 
 
          // verify exercises infos are available
@@ -804,31 +757,36 @@ export default function StartSession() {
                name: sessionName,
                startTime: startTime.current.toISOString(),
                endTime: endTime.toISOString(),
-               note: sessionNotes,
-               rating: rating ? rating : null,
+               note: sessionNotes.trim() || null,
+               rating: rating ?? null,
                exercisesArray: exercisesArray
             })
          });
-         const { success, message, data } = await res.json();
-         if (success !== undefined && success !== null) {
-            if (!success) {
-               console.log('error', message)
-               Alert.alert('Error', message);
-               return;
+         if (!res.ok) {
+            let errMsg = "Server error";
+            try {
+               const errBody = await res.json();
+               if (errBody?.message) errMsg = errBody.message;
+            } catch {
+               // Ignore non-JSON error body
             }
-            await AsyncStorage.removeItem(`session-data-${userId}`);
-            console.log('Session saved successfully');
-            console.log("data", data);
-         } else {
-            if (!res.ok) {
-               Alert.alert("error", "server error")
-            }
+            Alert.alert("Error", errMsg);
+            return;
          }
-         router.back()
+         const { success, message } = await res.json();
+         if (!success) {
+            Alert.alert('Error', message || 'Failed to save session');
+            return;
+         }
+         await AsyncStorage.removeItem(`session-data-${userId}`);
+         router.back();
+         } catch (error) {
+            Alert.alert('Error', (error as Error).message || 'Failed to save session');
+         } finally {
+            setLoading(false);
+         }
       }
-      io().finally(() => {
-         setLoading(false);
-      });
+      await io();
    }
 
    const updateExerciseData = (id: any, field: any, value: any) => {
@@ -894,17 +852,24 @@ export default function StartSession() {
 
    if (loading) {
       return (
-         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
             <ActivityIndicator size="large" color={colors.tint} />
-            <Text style={{ marginTop: 10 }}>Loading...</Text>
+            <Text style={{ marginTop: 10, fontFamily: 'outfitr', color: colors.textSecondary }}>Saving session...</Text>
          </View>
       );
-
    }
 
+   const formattedDuration = `${Math.floor(duration / 3600000)
+      .toString()
+      .padStart(2, '0')}:${Math.floor((duration / 60000) % 60)
+         .toString()
+         .padStart(2, '0')}:${Math.floor((duration / 1000) % 60)
+            .toString()
+            .padStart(2, '0')}`;
 
    return (
-      <View style={{ flex: 1 }}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
          <Stack.Screen
             options={{
                headerRight: () => (
@@ -912,176 +877,133 @@ export default function StartSession() {
                )
             }}
          />
-         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
-
-
-            <ScrollView contentContainerStyle={styles.container}>
-               {/* Session Name Input */}
-
-               <View style={styles.inputContainer}>
-                  <Text style={styles.inputLabel}>Session Name</Text>
-                  <TextInput
-                     style={styles.textInput}
-                     placeholder="Enter session name"
-                     value={sessionName}
-                     onChangeText={setSessionName}
-                  />
-               </View>
-
-               {/* Session Notes Input */}
-               <View style={styles.inputContainer}>
-                  <Text style={styles.inputLabel}>Notes (optional)</Text>
-                  <TextInput
-                     style={[styles.textInput]}
-                     placeholder="Add notes about this session"
-                     value={sessionNotes}
-                     onChangeText={setSessionNotes}
-                     multiline={true}
-                     numberOfLines={3}
-                  />
-               </View>
-
-               {/*// display two of this input container in a row each one takes 50% of thw screen
-                 */}
-
-               {/* <View style={styles.inputContainer}>
-                  <Text style={styles.inputLabel}>Session Date</Text>
-                  <Button
-                     text={`${selected.toDateString()}`}
-                     icon="calendar"
-                     type="secondary"
-                     onClick={() => setVisibleDatePicker((p) => !p)}
-                     styles={{
-                        gap: 10
-                     }}
-                  />
-                  {visibleDatePicker && (
-                     <DateTimePicker
-                        mode="single"
-                        date={selected}
-                        minDate={today}
-                        onChange={({ date }) => setSelected(date)}
-                        timePicker={false}
-                        styles={{
-                           ...defaultStyles,
-                           today: {
-                              backgroundColor: colors.tintLighter,
-                           },
-                           selected: {
-                              backgroundColor: colors.tint,
-                           },
-                           selected_label: {
-                              color: colors.text,
-                           },
-
-                        }}
+         <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
+         >
+            <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+               {/* Compact Session Header Card */}
+               <View style={styles.topCard}>
+                  <View style={styles.nameTimerRow}>
+                     <TextInput
+                        style={styles.nameInput}
+                        placeholder="Session name (e.g. Push Day)"
+                        placeholderTextColor={colors.textMuted}
+                        value={sessionName}
+                        onChangeText={setSessionName}
                      />
-                  )}
-               </View> */}
-               <View style={styles.inputContainer}>
-                  <Text style={styles.inputLabel}>Duration</Text>
-                  <Text style={[styles.textInput, styles.inputLabel, {
-                     paddingVertical: 10,
-                     fontSize: 18,
-                     fontWeight: "bold",
-                     marginBottom: 10,
-                     borderColor: colors.tintLighter,
-                     textAlign: "center"
-                  }]}>
-                     {`${Math.floor(duration / 3600000)
-                        .toString()
-                        .padStart(2, '0')}:${Math.floor((duration / 60000) % 60)
-                           .toString()
-                           .padStart(2, '0')}:${Math.floor((duration / 1000) % 60)
-                              .toString()
-                              .padStart(2, '0')}`}
-                  </Text>
-               </View>
-               <View style={styles.inputContainer}>
-                  <Text style={styles.inputLabel}>Rating</Text>
-                  <View className="flex-row gap-2 align-center justify-center mb-4">
-                     {
-                        [1, 2, 3, 4, 5].map((star) => (
-                           <TouchableOpacity
-                              key={star}
-                              hitSlop={10}
-                              onPress={() => setRating(star)}
-                           >
-                              <MaterialCommunityIcons
-                                 name={star <= rating ? "star" : "star-outline"}
-                                 size={24}
-                                 color={star <= rating ? colors.tint : colors.tintLighter}
-                              />
-                           </TouchableOpacity>
-                        ))
-                     }
+                     <View style={styles.timerBadge}>
+                        <MaterialCommunityIcons name="clock-outline" size={16} color={colors.onTint} />
+                        <Text style={styles.timerText}>{formattedDuration}</Text>
+                     </View>
                   </View>
-               </View>
-               <View style={{
-                  height: 40,
-                  marginBottom: 16,
-               }}>
 
-                  <ScrollView
-                     contentContainerStyle={styles.buttonsScrollStyles}
-                     horizontal={true}
-                     showsHorizontalScrollIndicator={false}
-                     style={{
-                        height: "100%"
-                     }}
+                  <TouchableOpacity
+                     activeOpacity={0.75}
+                     style={styles.detailsToggleRow}
+                     onPress={() => setShowDetails((prev) => !prev)}
                   >
-                     <Button
-                        text="Add Exercises"
-                        icon="magnify"
-                        type="primary"
-                        onClick={() => setModalVisible(true)}
+                     <View style={styles.detailsSummaryLeft}>
+                        <MaterialCommunityIcons name="star" size={16} color={colors.tint} />
+                        <Text style={styles.detailsSummaryText}>
+                           Rating {rating}/5 · {sessionNotes ? 'Notes added' : 'Add notes'}
+                        </Text>
+                     </View>
+                     <MaterialCommunityIcons
+                        name={showDetails ? 'chevron-up' : 'chevron-down'}
+                        size={20}
+                        color={colors.textMuted}
                      />
-                     <Button
-                        text="Import Collection"
-                        icon="folder-download"
-                        type="primary"
-                        onClick={() => importCollectionsButtonPressed()}
-                     />
+                  </TouchableOpacity>
 
-                  </ScrollView>
+                  {showDetails && (
+                     <View style={styles.detailsExpandedBox}>
+                        <View>
+                           <Text style={styles.inputLabel}>Rating</Text>
+                           <View style={styles.ratingRow}>
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                 <TouchableOpacity
+                                    key={star}
+                                    hitSlop={8}
+                                    onPress={() => setRating(star)}
+                                 >
+                                    <MaterialCommunityIcons
+                                       name={star <= rating ? "star" : "star-outline"}
+                                       size={26}
+                                       color={star <= rating ? colors.tint : colors.border}
+                                    />
+                                 </TouchableOpacity>
+                              ))}
+                           </View>
+                        </View>
+
+                        <View>
+                           <Text style={styles.inputLabel}>Notes (optional)</Text>
+                           <TextInput
+                              style={[styles.textInput, { minHeight: 74, textAlignVertical: 'top' }]}
+                              placeholder="How did this workout feel?"
+                              placeholderTextColor={colors.textMuted}
+                              value={sessionNotes}
+                              onChangeText={setSessionNotes}
+                              multiline={true}
+                              numberOfLines={3}
+                           />
+                        </View>
+                     </View>
+                  )}
+               </View>
+
+               <View style={styles.actionRow}>
+                  <Button
+                     text="Add Exercise"
+                     icon="magnify"
+                     type="primary"
+                     onClick={() => setModalVisible(true)}
+                     styles={{ flex: 1, paddingVertical: 11 }}
+                  />
+                  <Button
+                     text="Import Plan"
+                     icon="folder-download-outline"
+                     type="secondary"
+                     onClick={() => importCollectionsButtonPressed()}
+                     styles={{ flex: 1, paddingVertical: 11 }}
+                  />
                </View>
 
                {exercises.length === 0 ? (
                   <View style={styles.emptyState}>
+                     <MaterialCommunityIcons name="dumbbell" size={30} color={colors.tint} />
+                     <Text style={styles.emptyStateTitle}>Ready to train</Text>
                      <Text style={styles.emptyStateText}>
-                        No exercises added yet. Search and add exercises to your session.
+                        Add exercises individually or import a saved workout plan above.
                      </Text>
                   </View>
                ) : (
-
-
                   // Draggable list of exercises
-                  <GestureHandlerRootView style={{ flex: 1 }}>
-                     <Sortable.Grid
-                        onDragEnd={handleDragEnd}
-                        columns={1} // Single column = full width items
-                        columnGap={0}
-                        data={exercises}
-                        keyExtractor={(item) => String(item.id)}
-                        renderItem={renderItem}
-                        rowGap={15} // Space between items
-                     />
-                  </GestureHandlerRootView>
+                  <Sortable.Grid
+                     onDragEnd={handleDragEnd}
+                     columns={1} // Single column = full width items
+                     columnGap={0}
+                     data={exercises}
+                     keyExtractor={(item) => String(item.id)}
+                     renderItem={renderItem}
+                     rowGap={12} // Space between items
+                  />
                )}
 
                {exercises.length > 0 && (
                   <Button
-                     text="Save Session"
+                     text="Finish & Save Session"
+                     icon="check-circle-outline"
                      onClick={() => saveSession()}
-                     styles={{ marginTop: 20 }}
+                     styles={{ marginTop: 18 }}
                      type="primary"
                      disabled={exercises.length === 0}
                   />
                )}
-
-
             </ScrollView>
+
             {/* Exercise Search Modal */}
             <ModalSlideUp
                isVisible={modalVisible}
@@ -1089,10 +1011,11 @@ export default function StartSession() {
                props={{
                   title: 'Add Exercises',
                }}
-             >
+            >
                <TextInput
                   style={styles.searchInput}
                   placeholder="Search exercises..."
+                  placeholderTextColor={colors.textMuted}
                   value={searchQuery}
                   onChangeText={searchExercises}
                />
@@ -1106,6 +1029,7 @@ export default function StartSession() {
                   <FlatList
                      data={filteredExercises}
                      keyExtractor={(item) => item.id}
+                     showsVerticalScrollIndicator={false}
                      renderItem={({ item }: any) => (
                         <TouchableOpacity
                            style={styles.searchResultItem}
@@ -1116,13 +1040,11 @@ export default function StartSession() {
                         </TouchableOpacity>
                      )}
                      ListEmptyComponent={
-                        <Text style={styles.emptySearchText}>No exercises found</Text>
+                        <Text style={styles.emptySearchText}>Type to search exercises</Text>
                      }
                   />
                )}
-
             </ModalSlideUp>
-
 
             {/* Modal for Importing from Collection */}
             <ModalSlideUp
@@ -1132,106 +1054,109 @@ export default function StartSession() {
                   title: 'Import from Collection',
                }}
             >
-               <View style={{ padding: 16 }}>
-                  <View>
-                     <Text style={styles.inputLabel}>Collections</Text>
-                     {isLoadingCollections ? (
-                        <ActivityIndicator size="large" color={colors.tint} />
-                     ) : (
-                        <FlatList
-                           data={collections}
-                           keyExtractor={(item) => item.collectionId}
-                           renderItem={({ item }) => (
+               <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+                  <View style={styles.stepHeader}>
+                     <View style={styles.stepBadge}>
+                        <Text style={styles.stepBadgeText}>1</Text>
+                     </View>
+                     <Text style={styles.stepTitle}>Select Collection</Text>
+                  </View>
 
+                  {isLoadingCollections ? (
+                     <ActivityIndicator size="small" color={colors.tint} style={{ marginVertical: 12 }} />
+                  ) : collections.length === 0 ? (
+                     <Text style={styles.emptySearchText}>No collections found</Text>
+                  ) : (
+                     collections.map((item) => (
+                        <TouchableOpacity
+                           key={item.collectionId}
+                           style={[
+                              styles.searchResultItem,
+                              item.collectionId === selectedCollection?.collectionId && styles.searchResultItemSelected,
+                           ]}
+                           onPress={() => handleCollectionSelect(item)}
+                        >
+                           <Text style={styles.searchResultName}>{item.title}</Text>
+                        </TouchableOpacity>
+                     ))
+                  )}
+
+                  {selectedCollection && (
+                     <View>
+                        <View style={styles.stepHeader}>
+                           <View style={styles.stepBadge}>
+                              <Text style={styles.stepBadgeText}>2</Text>
+                           </View>
+                           <Text style={styles.stepTitle}>Select Plan</Text>
+                        </View>
+
+                        {isLoadingPlans ? (
+                           <ActivityIndicator size="small" color={colors.tint} style={{ marginVertical: 12 }} />
+                        ) : plans.length === 0 ? (
+                           <Text style={styles.emptySearchText}>No plans found</Text>
+                        ) : (
+                           plans.map((item) => (
                               <TouchableOpacity
-                                 style={item.collectionId === selectedCollection?.collectionId ? { ...styles.searchResultItemSelected, ...styles.searchResultItem } : styles.searchResultItem}
-                                 onPress={() => handleCollectionSelect(item)}
+                                 key={item.id}
+                                 style={[
+                                    styles.searchResultItem,
+                                    item.id === selectedPlan?.id && styles.searchResultItemSelected,
+                                 ]}
+                                 onPress={() => handlePlanSelect(item)}
                               >
                                  <Text style={styles.searchResultName}>{item.title}</Text>
                               </TouchableOpacity>
-                           )}
-                           ListEmptyComponent={
-                              <Text style={styles.emptySearchText}>No collections found</Text>
-                           }
-                        />
-                     )}
+                           ))
+                        )}
+                     </View>
+                  )}
 
-                     {selectedCollection && (
-                        <View>
-                           <Text style={[styles.inputLabel, { marginTop: 20 }]}>Plans</Text>
-
-                           {isLoadingPlans ? (
-                              <ActivityIndicator size="large" color={colors.tint} />
-                           ) : (
-                              <FlatList
-                                 data={plans}
-                                 keyExtractor={(item) => item.id}
-                                 renderItem={({ item }) => (
-                                    <TouchableOpacity
-                                       style={item.id === selectedPlan?.id ? { ...styles.searchResultItemSelected, ...styles.searchResultItem } : styles.searchResultItem}
-                                       onPress={() => handlePlanSelect(item)}
-                                    >
-                                       <Text style={styles.searchResultName}>{item.title}</Text>
-
-                                    </TouchableOpacity>
-                                 )}
-                                 ListEmptyComponent={
-                                    <Text style={styles.emptySearchText}>No plans found</Text>
-                                 }
-                              />
-                           )}
+                  {selectedPlan && (
+                     <View>
+                        <View style={styles.stepHeader}>
+                           <View style={styles.stepBadge}>
+                              <Text style={styles.stepBadgeText}>3</Text>
+                           </View>
+                           <Text style={styles.stepTitle}>Exercises Preview ({planExercises.length})</Text>
                         </View>
-                     )}
+                        {isLoadingPlanExercises ? (
+                           <ActivityIndicator size="small" color={colors.tint} style={{ marginVertical: 12 }} />
+                        ) : planExercises.length === 0 ? (
+                           <Text style={styles.emptySearchText}>No exercises in this plan</Text>
+                        ) : (
+                           planExercises.map((item) => (
+                              <View
+                                 key={item.exercises.id}
+                                 style={styles.searchResultItem}
+                              >
+                                 <Text style={styles.searchResultName}>{item.exercises.name}</Text>
+                              </View>
+                           ))
+                        )}
+                     </View>
+                  )}
+               </ScrollView>
 
-                     {selectedPlan && (
-                        <View>
-                           <Text style={[styles.inputLabel, { marginTop: 20 }]}>Exercises Preview</Text>
-                           {isLoadingPlanExercises ? (
-                              <ActivityIndicator size="large" color={colors.tint} />
-                           ) : (
-                              <FlatList
-                                 data={planExercises}
-                                 keyExtractor={(item) => item.exercises.id}
-                                 renderItem={({ item }) => (
-                                    <TouchableOpacity
-                                       style={styles.searchResultItem}
-                                       onPress={() => {
-                                       }}
-                                    >
-                                       <Text style={styles.searchResultName}>{item.exercises.name}</Text>
-
-                                    </TouchableOpacity>
-                                 )}
-                                 ListEmptyComponent={
-                                    <Text style={styles.emptySearchText}>No Exercises found</Text>
-                                 }
-                              />
-                           )}
-                        </View>
-                     )}
-                  </View>
-                  {
-                     selectedPlan && planExercises.length > 0 && (
-                        <TouchableOpacity
-                           style={styles.saveButton}
-                           onPress={() => {
-                              addManyExercisesToSession(planExercises);
-                              setSelectedPlan(null);
-                              setSelectedCollection(null);
-                              setPlans([]);
-                              setPlanExercises([]);
-                              setImportFromCollectionModalVisible(false);
-                           }}
-                        >
-                           <Text style={styles.saveButtonText}>Add Exercises</Text>
-                        </TouchableOpacity>
-                     )
-                  }
-
-               </View>
+               {selectedPlan && planExercises.length > 0 && (
+                  <TouchableOpacity
+                     style={styles.saveButton}
+                     onPress={() => {
+                        addManyExercisesToSession(planExercises);
+                        setSelectedPlan(null);
+                        setSelectedCollection(null);
+                        setPlans([]);
+                        setPlanExercises([]);
+                        setImportFromCollectionModalVisible(false);
+                     }}
+                  >
+                     <Text style={styles.saveButtonText}>
+                        Import {planExercises.length} Exercises
+                     </Text>
+                  </TouchableOpacity>
+               )}
             </ModalSlideUp>
-
          </KeyboardAvoidingView>
       </View>
+      </GestureHandlerRootView>
    );
 }

@@ -8,31 +8,50 @@ interface EnvConfig {
     bcryptSaltRounds: number;
     jwtSecret: string;
     jwtExpiresIn: StringValue;
-    allowedOrigins: string;
+    allowedOrigins: string[];
     secure: boolean;
     isDevelopment: boolean;
+    isProduction: boolean;
     saltRounds: number;
     nodeEnv: "development" | "production" | "test" | "staging" | "local";
 }
 
 
-export const loadEnvironment = (): EnvConfig => {
-    dotenv.config({
-        path: `.env.development`,
-    });
+export const loadEnvironment = (): Readonly<EnvConfig> => {
+    const nodeEnv = (process.env.NODE_ENV || "development") as EnvConfig["nodeEnv"];
+    if (nodeEnv !== "production") {
+        dotenv.config({
+            path: `.env.${nodeEnv}`,
+        });
+    }
 
-    return {
+    if (!process.env.DATABASE_URL) {
+        throw new Error("Missing DATABASE_URL");
+    }
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+        throw new Error("JWT_SECRET must be set and >= 32 chars");
+    }
+
+    const allowedOrigins = Object.freeze(
+        (process.env.ALLOWED_ORIGINS || "http://localhost:8081")
+            .split(",")
+            .map((origin) => origin.trim())
+            .filter((origin) => origin.length > 0 && origin !== "*")
+    ) as unknown as string[];
+
+    return Object.freeze({
         port: parseInt(process.env.PORT || "3000"),
-        databaseUrl: process.env.DATABASE_URL || "",
+        databaseUrl: process.env.DATABASE_URL,
         bcryptSaltRounds: parseInt(process.env.BCRYPT_SALT_ROUNDS || "10"),
-        jwtSecret: process.env.JWT_SECRET || "",
+        jwtSecret: process.env.JWT_SECRET,
         jwtExpiresIn: process.env.JWT_EXPIRES_IN as StringValue || "7d",
-        allowedOrigins: process.env.ALLOWED_ORIGINS || "*",
+        allowedOrigins,
         secure: process.env.SECURE === "true",
-        isDevelopment: true,
+        isDevelopment: nodeEnv === "development",
+        isProduction: nodeEnv === "production",
         saltRounds: 10,
-        nodeEnv: (process.env.NODE_ENV || "development") as EnvConfig["nodeEnv"],
-    };
+        nodeEnv,
+    });
 };
 
 export const config = loadEnvironment();

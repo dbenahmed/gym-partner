@@ -7,17 +7,23 @@ export const handleError = (error: Error) => {
   let status;
 
   if (axios.isAxiosError(error)) {
-    console.log("http axios error handleerror function", error);
+    if (__DEV__) {
+      console.log("http axios error", error.response?.status, error.code);
+    }
 
     // Axios-specific error handling
     if (error.response) {
       // Server responded with a status other than 2xx
+      const data =
+        typeof error.response.data === "object" && error.response.data !== null
+          ? (error.response.data as { message?: string; code?: string })
+          : undefined;
       message =
-        error.response.data.message ||
+        data?.message ||
         error.response.statusText ||
         "Server Error";
       status = error.response.status;
-      code = error.response.data.code;
+      code = data?.code;
     } else if (error.request) {
       // Request was made but no response received
       message = "No response received from server";

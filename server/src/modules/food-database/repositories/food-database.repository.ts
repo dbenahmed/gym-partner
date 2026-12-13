@@ -7,16 +7,21 @@ export const findAllAvailableFoods = async (name: string, userId: number) => {
         where: and(
             ilike(foods.foodname, `%${name}%`),
             or(
-                eq(foods.status, 'verified'),
-                eq(foods.status, 'pending'),
+                and(eq(foods.custom, false), eq(foods.status, 'verified')),
                 eq(foods.createdBy, userId)
             )
         )
     });
 };
 
-export const findFoodDetailsById = async (mealId: number) => {
+export const findFoodDetailsById = async (mealId: number, userId: number) => {
     return db.query.foods.findFirst({
-        where: eq(foods.id, mealId)
+        where: and(
+            eq(foods.id, mealId),
+            or(
+                and(eq(foods.custom, false), eq(foods.status, 'verified')),
+                eq(foods.createdBy, userId)
+            )
+        )
     });
 };

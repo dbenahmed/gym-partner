@@ -1,4 +1,4 @@
-import { findLoggedFoodsByDateAndUser, findFoodById, insertFoodLog, findFoodLogById, updateFoodLog, deleteFoodLog } from '@/modules/food-tracking/repositories/food-tracking.repository.js';
+import { findLoggedFoodsByDateAndUser, findFoodById, findAccessibleFoodById, insertFoodLog, findFoodLogById, updateFoodLog, deleteFoodLog } from '@/modules/food-tracking/repositories/food-tracking.repository.js';
 import Errors from "@/core/errors/errors.js";
 
 export const getUserFoodsByDateService = async (date: string, userId: number) => {
@@ -11,7 +11,7 @@ export const getUserFoodsByDateService = async (date: string, userId: number) =>
 };
 
 export const logUserFoodForDateService = async (date: string, foodId: number, userId: number, description: string | undefined | null, servingSize: number) => {
-    const foundFood = await findFoodById(foodId);
+    const foundFood = await findAccessibleFoodById(foodId, userId);
     if (!foundFood) {
         throw new Errors.BadRequestError("Food Id is in valid ( food not found )");
     }
@@ -29,12 +29,11 @@ export const logUserFoodForDateService = async (date: string, foodId: number, us
     return insertedFood;
 };
 
-export const updateUserLoggedFoodService = async (mealId: number, servingsizeG: number) => {
-    const checkTheMeal = await findFoodLogById(mealId);
-    if (checkTheMeal.length === 0) {
-        throw new Errors.BadRequestError("the session is not exist verify the id");
+export const updateUserLoggedFoodService = async (mealId: number, userId: number, servingsizeG: number) => {
+    const updated = await updateFoodLog(mealId, userId, servingsizeG);
+    if (updated.length === 0) {
+        throw new Errors.NotFoundError("Meal log not found");
     }
-    await updateFoodLog(mealId, servingsizeG);
 };
 
 export const deleteUserLoggedFoodService = async (mealId: number, userId: number) => {
