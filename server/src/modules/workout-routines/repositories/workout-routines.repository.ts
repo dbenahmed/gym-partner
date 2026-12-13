@@ -39,7 +39,7 @@ export const findCollectionByIdAndUserId = async (collectionId: number, userId: 
 };
 
 export const updateCollection = async (collectionId: number, userId: number, newData: Partial<{ title: string; description: string }>) => {
-    return db.update(collections).set(newData)
+    return db.update(collections).set({ ...newData, updationdate: new Date() })
         .where(and(eq(collections.id, collectionId), eq(collections.userId, userId)))
         .returning({
             id: collections.id,
@@ -77,7 +77,7 @@ export const createRoutine = async (title: string, collectionId: number) => {
 };
 
 export const updateRoutine = async (planId: number, newData: Partial<{ title: string }>) => {
-    return db.update(plans).set(newData).where(eq(plans.id, planId)).returning({
+    return db.update(plans).set({ ...newData, updationdate: new Date() }).where(eq(plans.id, planId)).returning({
         id: plans.id,
         title: plans.title,
         collectionId: plans.collectionId

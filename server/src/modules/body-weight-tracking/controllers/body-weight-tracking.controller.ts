@@ -14,8 +14,6 @@ export default class WeightController {
   ) => {
     try {
       const userId = req.user as number;
-      console.log(userId);
-      console.log(this.weightLogsServices.hi);
       const weights = await this.weightLogsServices.getUserWeights({ userId });
       return res.status(200).json({
         success: true,

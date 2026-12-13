@@ -6,7 +6,7 @@ const port = config.port || 3000;
 
 const server = app.listen(port, "0.0.0.0", () => {
   console.log(
-    `server started at http://[IP_ADDRESS]:${port} environment: ${config.nodeEnv}`
+    `server started on port ${port} environment: ${config.nodeEnv}`
   );
 });
 

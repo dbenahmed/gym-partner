@@ -3,7 +3,6 @@ import WeightLogsRepository from "@/modules/body-weight-tracking/repositories/bo
 
 export default class WeightLogsServices {
   private weightLogsRepository: WeightLogsRepository;
-  public hi = "hi";
   constructor() {
     this.weightLogsRepository = new WeightLogsRepository();
   }

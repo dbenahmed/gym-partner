@@ -32,7 +32,7 @@ export default class WeightLogsRepository {
   ) => {
     return await db
       .update(weightsLogs)
-      .set({ weight, unit })
+      .set({ weight, unit, updationdate: new Date() })
       .where(and(eq(weightsLogs.id, id), eq(weightsLogs.userId, userId)));
   };
   deleteWeight = async (id: number, userId: number) => {

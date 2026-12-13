@@ -13,6 +13,7 @@ export const usersRelations = relations(users, ({many}) => ({
 	collections: many(collections),
 	foods: many(foods),
 	foodsLogs: many(foodsLogs),
+	sessions: many(sessions),
 	weightsLogs: many(weightsLogs),
 }));
 
@@ -65,6 +66,10 @@ export const sessionsRelations = relations(sessions, ({one, many}) => ({
 	plans: one(plans, {
 		fields: [sessions.planId],
 		references: [plans.id]
+	}),
+	users: one(users, {
+		fields: [sessions.createdBy],
+		references: [users.id]
 	}),
 	setsOfSessionsExercises: many(setsOfSessionsExercises),
 }));

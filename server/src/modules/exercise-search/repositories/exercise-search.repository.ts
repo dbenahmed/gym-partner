@@ -1,11 +1,12 @@
 import db from "@/db/index.js";
 import { exercises, sessions, setsOfSessionsExercises } from "@/db/schemas/schema.js";
-import { and, eq, desc, SQL } from "drizzle-orm";
+import { and, asc, eq, desc, SQL } from "drizzle-orm";
 
 export const getExercises = async (andConditions: (SQL<unknown> | undefined)[], limit: number, offset: number) => {
     return db.select()
         .from(exercises)
         .where(andConditions.length > 0 ? and(...andConditions) : undefined)
+        .orderBy(asc(exercises.id))
         .limit(limit)
         .offset(offset);
 };

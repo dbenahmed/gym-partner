@@ -72,7 +72,8 @@ router.put('/workout/collections/:collectionId', authMiddleware, validate({ para
 // Delete a collection
 router.delete('/workout/collections/:collectionId', authMiddleware, validate({ params: collectionIdParamSchema }), deleteWorkoutCollection);
 
-// Get a list of all workout plans across collections
+// Get a list of all workout plans inside a collection (canonical + legacy alias for mobile compatibility)
+router.get('/workout/collections/:collectionId/plans', authMiddleware, validate({ params: collectionIdParamSchema }), getWorkoutRoutinesForCollection);
 router.get('/workout/plans/:collectionId', authMiddleware, validate({ params: collectionIdParamSchema }), getWorkoutRoutinesForCollection);
 
 // Create a new workout plan inside a collection

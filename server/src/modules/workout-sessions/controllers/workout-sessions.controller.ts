@@ -63,7 +63,7 @@ export const createWorkoutSession = asyncHandler(async (req: Request, res: Respo
                 const data = await svc.createWorkoutSessionService(userId, planId, name, note, rating, startTime, endTime, exercisesArray);
                 
                 // Return a 201 Created status along with the newly created session data
-                res.status(201).json({ success: true, message: "Plan Created Successfully", data });
+                res.status(201).json({ success: true, message: "Session Created Successfully", data });
         });
 
 // Controller to fetch a list of workout sessions for a specific date

@@ -25,7 +25,7 @@ const exerciseIdParamSchema = z.object({
 });
 
 // Get a list of all available exercises
-router.get('/explore/exercises', validate({ query: searchExercisesQuerySchema }), searchExercisesByQueries);
+router.get('/explore/exercises', authMiddleware, validate({ query: searchExercisesQuerySchema }), searchExercisesByQueries);
 
 // Get details for a specific exercise
 router.get('/explore/exercises/:exerciseId', authMiddleware, validate({ params: exerciseIdParamSchema }), getExerciseDetails);

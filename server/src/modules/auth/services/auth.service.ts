@@ -27,7 +27,6 @@ export const registerUserService = async ({ username, password, firstname, lastn
         password: hashedPassword,
         firstname: firstname,
         lastname: lastname,
-        salt: "no salt currently"
     });
 };
 

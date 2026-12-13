@@ -7,7 +7,6 @@ export interface userData {
   password: string,
   firstname: string,
   lastname: string,
-  salt: string,
   avatar?: string,
   email?: string,
 }
@@ -32,5 +31,5 @@ export const createUser = async (userData: userData) => {
 };
 
 export const updateUser = async (id: number, updateData: Partial<userData>) => {
-  return await db.update(users).set(updateData).where(eq(users.id, id));
+  return await db.update(users).set({ ...updateData, updationdate: new Date() }).where(eq(users.id, id));
 };

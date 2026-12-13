@@ -31,7 +31,6 @@ const main = async () => {
                 return ({
                     username: `user${index + 1}`,
                     password, // Mock password (store hashed in production)
-                    salt: `salt${index + 1}`,
                     refreshtoken: `refreshtoken${index + 1}`,
                     avatar: `https://randomuser.me/api/portraits/men/${index + 1}.jpg`, // Random avatar
                     email: `user${index + 1}@example.com`, // Mock email

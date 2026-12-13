@@ -7,7 +7,6 @@ export const users = pgTable("users", {
 	id: serial().primaryKey().notNull(),
 	username: varchar({ length: 50 }).notNull(),
 	password: varchar({ length: 72 }).notNull(),
-	salt: varchar({ length: 255 }),
 	refreshtoken: varchar({ length: 255 }),
 	creationdate: timestamp({ withTimezone: true, mode: 'date' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
 	updationdate: timestamp({ withTimezone: true, mode: 'date' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
