@@ -81,28 +81,7 @@ export const addExerciseToRoutineService = async (planId: number, exercisesIds: 
         throw new Errors.UnauthorizedError("Plan does not exist or user is not authorized");
     }
 
-    const foundExercises = await repo.findExercisesByIds(exercisesIds);
-    if (foundExercises.length !== exercisesIds.length) {
-        const missingExercises = exercisesIds.filter(id => !foundExercises.some(e => e.id === id));
-        const error = new Errors.UnauthorizedError("One or more exercises do not exist");
-        (error as any).data = { missingExercises };
-        throw error;
-    }
-
-    if (foundExercises.length === 0) {
-        throw new Errors.UnauthorizedError("Exercise does not exist");
-    }
-
-    for (const exercise of foundExercises) {
-        const exerciseNotAlreadyAdded = await repo.findExerciseInRoutine(planId, exercise.id);
-        if (exerciseNotAlreadyAdded.length > 0) {
-            throw new Errors.UnauthorizedError("Exercise already exists in this plan");
-        }
-    }
-
-    for (const exercise of foundExercises) {
-        await repo.createRoutineExercise(planId, exercise.id, 0);
-    }
+    await repo.addExercisesToRoutineTransaction(planId, exercisesIds);
 };
 
 export const removeExerciseFromRoutineService = async (planId: number, exerciseId: number, userId: number) => {

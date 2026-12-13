@@ -1,13 +1,12 @@
-import { findLoggedFoodsByDateAndUser, findFoodById, findAccessibleFoodById, insertFoodLog, findFoodLogById, updateFoodLog, deleteFoodLog } from '@/modules/food-tracking/repositories/food-tracking.repository.js';
+import { findLoggedFoodsByDateAndUser, findAccessibleFoodById, insertFoodLog, findFoodLogById, updateFoodLog, deleteFoodLog } from '@/modules/food-tracking/repositories/food-tracking.repository.js';
 import Errors from "@/core/errors/errors.js";
 
 export const getUserFoodsByDateService = async (date: string, userId: number) => {
     const foundMeals = await findLoggedFoodsByDateAndUser(date, userId);
-    const foundMealsWithFood = await Promise.all(foundMeals.map(async (meal) => {
-        const food = await findFoodById(meal.foodId);
-        return { ...meal, food };
+    return foundMeals.map(({ foods, ...meal }) => ({
+        ...meal,
+        food: foods,
     }));
-    return foundMealsWithFood;
 };
 
 export const logUserFoodForDateService = async (date: string, foodId: number, userId: number, description: string | undefined | null, servingSize: number) => {

@@ -1,6 +1,7 @@
 import db from "@/db/index.js";
 import { collections, exercises, plans, plansExercises, users } from "@/db/schemas/schema.js";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import Errors from "@/core/errors/errors.js";
 
 export const findRoutineWithOwnership = async (userId: number, planId: number) => {
     return db.select()
@@ -100,6 +101,52 @@ export const findExerciseInRoutine = async (planId: number, exerciseId: number) 
     return db.select().from(plansExercises).where(
         and(eq(plansExercises.planId, planId), eq(plansExercises.exerciseId, exerciseId))
     ).limit(1);
+};
+
+export const addExercisesToRoutineTransaction = async (planId: number, exercisesIds: number[]) => {
+    const uniqueIds = [...new Set(exercisesIds)];
+    if (uniqueIds.length === 0) {
+        throw new Errors.BadRequestError("At least one exerciseId is required");
+    }
+
+    return db.transaction(async (tx) => {
+        const foundExercises = await tx
+            .select({ id: exercises.id })
+            .from(exercises)
+            .where(inArray(exercises.id, uniqueIds));
+
+        if (foundExercises.length !== uniqueIds.length) {
+            const foundSet = new Set(foundExercises.map((e) => e.id));
+            const missingExercises = uniqueIds.filter((id) => !foundSet.has(id));
+            const error = new Errors.NotFoundError("One or more exercises do not exist");
+            (error as any).data = { missingExercises };
+            throw error;
+        }
+
+        const alreadyAdded = await tx
+            .select({ exerciseId: plansExercises.exerciseId })
+            .from(plansExercises)
+            .where(and(eq(plansExercises.planId, planId), inArray(plansExercises.exerciseId, uniqueIds)));
+
+        if (alreadyAdded.length > 0) {
+            throw new Errors.ConflictError("One or more exercises already exist in this plan");
+        }
+
+        const [{ maxOrder }] = await tx
+            .select({ maxOrder: sql<number>`coalesce(max(${plansExercises.order}), -1)` })
+            .from(plansExercises)
+            .where(eq(plansExercises.planId, planId));
+
+        const startOrder = Number(maxOrder) + 1;
+
+        await tx.insert(plansExercises).values(
+            uniqueIds.map((exerciseId, idx) => ({
+                planId,
+                exerciseId,
+                order: startOrder + idx,
+            }))
+        );
+    });
 };
 
 export const createRoutineExercise = async (planId: number, exerciseId: number, order: number) => {

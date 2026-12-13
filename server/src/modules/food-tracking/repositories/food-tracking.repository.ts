@@ -8,6 +8,9 @@ export const findLoggedFoodsByDateAndUser = async (date: string, userId: number)
             eq(foodsLogs.date, date),
             eq(foodsLogs.userId, userId)
         ),
+        with: {
+            foods: true,
+        },
         orderBy: desc(foodsLogs.creationdate),
     });
 };
