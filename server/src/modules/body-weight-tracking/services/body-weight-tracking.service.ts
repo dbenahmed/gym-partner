@@ -51,8 +51,14 @@ export default class WeightLogsServices {
     weight: number;
     unit: string;
   }) {
-    if (!entryId || !userId || !weight || !unit) {
+    if (!entryId || !userId || weight == null || !unit) {
       throw new BadRequestError("Missing required fields");
+    }
+    if (weight <= 0 || weight > 300) {
+      throw new BadRequestError("Weight must be between 0 and 300");
+    }
+    if (unit !== "kg" && unit !== "lbs") {
+      throw new BadRequestError("Unit must be kg or lbs");
     }
     // verify if it exists
     const foundWeight = await this.weightLogsRepository.findWeight(

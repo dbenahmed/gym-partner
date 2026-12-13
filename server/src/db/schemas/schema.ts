@@ -175,7 +175,7 @@ export const sessions = pgTable("sessions", {
 		columns: [table.planId],
 		foreignColumns: [plans.id],
 		name: "fk_plan"
-	}).onDelete("cascade"),
+	}).onDelete("set null"),
 	foreignKey({
 		columns: [table.createdBy],
 		foreignColumns: [users.id],

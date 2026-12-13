@@ -17,8 +17,8 @@ export const searchExercisesByQueries = asyncHandler(async (req: Request, res: R
                     category: req.query.category as string,
                 };
 
-                const page = parseInt(req.query.page as string) || 0;
-                const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+                const page = Number(req.query.page ?? 0);
+                const limit = Number(req.query.limit ?? 10);
 
                 const data = await exerciseSearchService.searchExercisesByQueriesService(queries, page, limit);
 

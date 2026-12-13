@@ -59,10 +59,10 @@ export default class WeightController {
     const { entryId } = req.params;
 
     try {
-      const updatedWeight =await  this.weightLogsServices.updateWeight({
+      const updatedWeight = await this.weightLogsServices.updateWeight({
         ...req.body,
         userId,
-        entryId,
+        entryId: Number(entryId),
       });
       return res.status(200).json({
         success: true,

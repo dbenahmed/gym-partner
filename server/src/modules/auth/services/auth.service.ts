@@ -84,6 +84,11 @@ export const getUserProfileService = async (userId: number) => {
 
 
 export const updateUserProfileService = async (userId: number, body: Partial<userData>) => {
-    const newData: Partial<userData> = Object.fromEntries(Object.entries(body).filter((v) => v[1] !== null));
+    const newData: Partial<userData> = Object.fromEntries(
+        Object.entries(body).filter((v) => v[1] !== null && v[1] !== undefined)
+    );
+    if (Object.keys(newData).length === 0) {
+        throw new BadRequestError("No valid fields provided to update");
+    }
     await authRepo.updateUser(userId, newData);
 };
