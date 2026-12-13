@@ -7,17 +7,13 @@ export const createWorkoutSessionService = async (userId: number, planId: number
     const nameExists = await repo.findSessionByNameAndDate(userId, name, dateString);
     
     if (nameExists) {
-        const error = new Error("This name already used on that day");
-        (error as any).statusCode = 201;
-        throw error;
+        throw new Errors.ConflictError("This name already used on that day");
     }
 
     if (planId) {
         const authorized = await verifyPlanCreatedByUser(planId, userId);
         if (!authorized) {
-            const error = new Error("You are not authorized to use this plan");
-            (error as any).statusCode = 401;
-            throw error;
+            throw new Errors.ForbiddenError("You are not authorized to use this plan");
         }
     }
 
