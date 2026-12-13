@@ -39,17 +39,20 @@ export const loadEnvironment = (): Readonly<EnvConfig> => {
             .filter((origin) => origin.length > 0 && origin !== "*")
     ) as unknown as string[];
 
+    const parsedSaltRounds = parseInt(process.env.BCRYPT_SALT_ROUNDS || "12", 10);
+    const bcryptSaltRounds = Number.isInteger(parsedSaltRounds) && parsedSaltRounds >= 12 ? parsedSaltRounds : 12;
+
     return Object.freeze({
         port: parseInt(process.env.PORT || "3000"),
         databaseUrl: process.env.DATABASE_URL,
-        bcryptSaltRounds: parseInt(process.env.BCRYPT_SALT_ROUNDS || "10"),
+        bcryptSaltRounds,
         jwtSecret: process.env.JWT_SECRET,
         jwtExpiresIn: process.env.JWT_EXPIRES_IN as StringValue || "7d",
         allowedOrigins,
         secure: process.env.SECURE === "true",
         isDevelopment: nodeEnv === "development",
         isProduction: nodeEnv === "production",
-        saltRounds: 10,
+        saltRounds: bcryptSaltRounds,
         nodeEnv,
     });
 };

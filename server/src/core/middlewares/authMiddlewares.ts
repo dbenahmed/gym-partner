@@ -27,14 +27,15 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
         }
         // Verify the token using your secret key
         const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"] }) as JwtCustomPayloadInterface;
-        // verify userId is inside the decoded access token, and backward compatibility for old tokens
-        if (!decoded.id) {
+        // verify userId is a valid positive integer inside the decoded access token
+        const userId = Number(decoded.id);
+        if (!Number.isInteger(userId) || userId <= 0) {
             res.status(401).json({ success: false, message: "Access token outdated or invalid. Please log in again." })
             return;
         }
-        req.user = Number(decoded.id);
+        req.user = userId;
         req.userData = {
-            id: Number(decoded.id),
+            id: userId,
             username: decoded.username,
             avatar: decoded.avatar,
             email: decoded.email,

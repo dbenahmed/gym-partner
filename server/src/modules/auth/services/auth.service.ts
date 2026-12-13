@@ -20,8 +20,7 @@ export const registerUserService = async ({ username, password, firstname, lastn
         throw new BadRequestError("the username already exists");
     }
 
-    const saltRounds = config.saltRounds || 5;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
+    const hashedPassword = await bcrypt.hash(password, config.bcryptSaltRounds);
 
     await authRepo.createUser({
         username: username,
@@ -39,17 +38,17 @@ interface LoginUserServiceRequestInterface {
 }
 
 
+const DUMMY_PASSWORD_HASH = "$2b$12$CwTycUXWue0Thq9StjUM0u1234567890123456789012345678901";
+
 export const loginUserService = async ({ username, password }: LoginUserServiceRequestInterface) => {
     const existUser = await authRepo.getUserByUsername(username);
-    if (existUser.length === 0) {
-        throw new UnauthorizedError("the username is not valid");
-    }
-
     const user = existUser[0];
-    const passwdCorrect = await bcrypt.compare(password, user.password);
 
-    if (!passwdCorrect) {
-        throw new UnauthorizedError("the username or password is not correct !")
+    // Always run bcrypt.compare to prevent username enumeration via response timing
+    const passwdCorrect = await bcrypt.compare(password, user ? user.password : DUMMY_PASSWORD_HASH);
+
+    if (!user || !passwdCorrect) {
+        throw new UnauthorizedError("Invalid username or password");
     }
 
     const jwtPayload: JwtCustomPayloadInterface = {
