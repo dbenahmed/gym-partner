@@ -32,8 +32,11 @@ export const createWorkoutSessionService = async (userId: number, planId: number
 };
 
 export const getUserWorkoutSessionsByDateService = async (userId: number, startTime: Date) => {
-    const dateStringDayStart = new Date(startTime.setHours(0, 0, 0, 0));
-    const dateStringDayEnd = new Date(startTime.setHours(23, 59, 59, 999));
+    const year = startTime.getUTCFullYear();
+    const month = startTime.getUTCMonth();
+    const day = startTime.getUTCDate();
+    const dateStringDayStart = new Date(Date.UTC(year, month, day, 0, 0, 0, 0));
+    const dateStringDayEnd = new Date(Date.UTC(year, month, day, 23, 59, 59, 999));
     const foundSessions = await repo.findSessionsByDateRange(userId, dateStringDayStart, dateStringDayEnd);
     if (!foundSessions) {
         throw new Errors.InternalServerError("ERROR: SERVER ERROR WHILE GETTING WORKOUT SESSIONS");
