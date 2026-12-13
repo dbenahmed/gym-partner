@@ -9,9 +9,9 @@
     "get:ip": "node get-ip.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "node db/seeds/seedDummyData.js",
-    "db:seed:realistic": "node db/seeds/seedRealisticDummyData.js",
-    "db:seed:clear": "node ./db/seeds/clearSeeds.js",
+    "db:seed": "tsx src/db/seeds/seedDummyData.js",
+    "db:seed:realistic": "tsx src/db/seeds/seedRealisticDummyData.js",
+    "db:seed:clear": "tsx src/db/seeds/clearSeeds.js",
     "db:studio": "npx drizzle-kit studio --port 3000 --verbose"
   },
   "author": "",

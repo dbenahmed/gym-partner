@@ -1,10 +1,10 @@
-import db from "@/db/index.js";
+import db, { pool } from "@/db/index.js";
 import { reset } from "drizzle-seed";
-import { schema } from "@/config/database"
+import * as schema from "@/db/schemas/schema.js";
 
-await reset(db, schema)
-
-
-
-
-console.log("reset finished")
+try {
+    await reset(db, schema);
+    console.log("reset finished");
+} finally {
+    await pool.end();
+}

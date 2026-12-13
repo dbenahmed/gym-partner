@@ -1,0 +1,6 @@
+allowBuilds:
+  bcrypt: true
+  esbuild: true
+shamefullyHoist: true
+overrides:
+  "@types/express-serve-static-core": "5.1.0"
