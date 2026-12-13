@@ -19,7 +19,7 @@ export const users = pgTable("users", {
 	unique("users_username_key").on(table.username),
 	unique("users_refreshtoken_key").on(table.refreshtoken),
 	unique("users_email_key").on(table.email),
-	check("users_email_check", sql`(email)::text ~ '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+.[a-zA-Z]{2,}$'::text`),
+	check("users_email_check", sql`(email)::text ~ '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$'::text`),
 	check("users_username_check", sql`(length((username)::text) > 3) AND ((username)::text ~ '^[a-zA-Z0-9_]+$'::text)`),
 ]);
 
@@ -36,6 +36,7 @@ export const collections = pgTable("collections", {
 		foreignColumns: [users.id],
 		name: "collections_user_id_fkey"
 	}).onDelete("cascade"),
+	unique("collections_user_id_title_key").on(table.userId, table.title),
 	check("collections_title_check", sql`length((title)::text) >= 1`),
 ]);
 
@@ -88,7 +89,7 @@ export const foodsLogs = pgTable("foods_logs", {
 	creationdate: timestamp({ withTimezone: true, mode: 'date' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
 	updateddate: timestamp({ withTimezone: true, mode: 'date' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
 	description: text(),
-	servingsizeG: integer("servingsize_g"),
+	servingsizeG: integer("servingsize_g").notNull(),
 	date: date().notNull(),
 }, (table) => [
 	foreignKey({
@@ -116,6 +117,7 @@ export const plans = pgTable("plans", {
 		foreignColumns: [collections.id],
 		name: "plans_collection_id_fkey"
 	}).onDelete("cascade"),
+	unique("plans_collection_id_title_key").on(table.collectionId, table.title),
 	check("plans_title_check", sql`length((title)::text) >= 1`),
 ]);
 
@@ -137,6 +139,7 @@ export const plansExercises = pgTable("plans_exercises", {
 		foreignColumns: [plans.id],
 		name: "fk_plan"
 	}).onDelete("cascade"),
+	unique("plans_exercises_plan_id_exercise_id_key").on(table.planId, table.exerciseId),
 ]);
 
 export const exercises = pgTable("exercises", {
@@ -239,10 +242,10 @@ export const templates = pgTable("templates", {
 export const weightsLogs = pgTable("weights_logs", {
 	id: serial().primaryKey().notNull(),
 	userId: integer("user_id").notNull(),
-	weight: integer(),
+	weight: integer().notNull(),
 	creationdate: timestamp({ withTimezone: true, mode: 'date' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
 	updationdate: timestamp({ withTimezone: true, mode: 'date' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
-	unit: varchar({ length: 3 }),
+	unit: varchar({ length: 3 }).notNull(),
 }, (table) => [
 	foreignKey({
 		columns: [table.userId],

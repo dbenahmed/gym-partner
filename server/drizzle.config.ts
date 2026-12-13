@@ -1,6 +1,6 @@
 import { config } from "./src/config/env";
 
-const migrationOutput = config.nodeEnv === "development" ? "/dev" : "/main";
+const migrationOutput = config.nodeEnv === "development" ? "dev" : "main";
 
 export default {
   out: `./drizzle/${migrationOutput}`,
