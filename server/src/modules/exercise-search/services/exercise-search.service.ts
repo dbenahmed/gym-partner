@@ -37,13 +37,12 @@ export const searchExercisesByQueriesService = async (queries: GetExercisesQueri
         }
 
         if (arrayFields.includes(key)) {
-            if (typeof value === 'string') {
-                return sql`${exercises[typedKey]} && ARRAY[${value}]::text[]`;
-            } else if (Array.isArray(value)) {
-                return sql`${exercises[typedKey]} && ARRAY[${value.join(',')}]::text[]`;
-            } else {
+            const values = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
+            const validValues = values.map((v) => v.trim()).filter((v) => v.length > 0);
+            if (validValues.length === 0) {
                 return null;
             }
+            return sql`${exercises[typedKey]} && ARRAY[${sql.join(validValues.map((v) => sql`${v}`), sql`, `)}]::text[]`;
         }
 
         if (typeof value === 'string' || typeof value === 'number') {
