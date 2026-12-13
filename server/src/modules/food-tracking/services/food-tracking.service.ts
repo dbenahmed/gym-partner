@@ -44,7 +44,7 @@ export const deleteUserLoggedFoodService = async (mealId: number, userId: number
     }
 
     if (foundFood.userId !== userId) {
-        throw new Errors.UnauthorizedError("not authorized");
+        throw new Errors.ForbiddenError("not authorized");
     }
 
     await deleteFoodLog(mealId);

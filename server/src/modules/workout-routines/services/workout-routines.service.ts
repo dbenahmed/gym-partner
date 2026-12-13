@@ -29,7 +29,7 @@ export const updateWorkoutCollectionService = async (collectionId: number, userI
 export const deleteWorkoutCollectionService = async (collectionId: number, userId: number) => {
     const collectionExists = await repo.findCollectionByIdAndUserId(collectionId, userId);
     if (collectionExists.length === 0) {
-        throw new Errors.UnauthorizedError("Collection does not exist or user is unauthorized");
+        throw new Errors.NotFoundError("Collection not found");
     }
     await repo.deleteCollection(collectionId, userId);
 };
@@ -37,7 +37,7 @@ export const deleteWorkoutCollectionService = async (collectionId: number, userI
 export const getWorkoutRoutinesForCollectionService = async (collectionId: number, userId: number) => {
     const foundCollections = await repo.findCollectionByIdAndUserId(collectionId, userId);
     if (foundCollections.length === 0) {
-        throw new Errors.UnauthorizedError("Collection does not exist or user is unauthorized");
+        throw new Errors.NotFoundError("Collection not found");
     }
     return repo.findRoutinesByCollectionId(collectionId);
 };
@@ -45,7 +45,7 @@ export const getWorkoutRoutinesForCollectionService = async (collectionId: numbe
 export const createWorkoutRoutineService = async (title: string, collectionId: number, userId: number) => {
     const collectionsFound = await repo.findCollectionByIdAndUserId(collectionId, userId);
     if (collectionsFound.length === 0) {
-        throw new Errors.UnauthorizedError("Collection does not exist or user is not authorized");
+        throw new Errors.NotFoundError("Collection not found");
     }
 
     const foundPlans = await repo.findRoutineByTitleAndCollectionId(title, collectionId);
@@ -60,7 +60,7 @@ export const createWorkoutRoutineService = async (title: string, collectionId: n
 export const updateWorkoutRoutineService = async (planId: number, title: string, userId: number) => {
     const authorized = await repo.findRoutineWithOwnership(userId, planId);
     if (authorized.length === 0) {
-        throw new Errors.UnauthorizedError("User not authorized or plan does not exist");
+        throw new Errors.NotFoundError("Plan not found");
     }
     const updated = await repo.updateRoutine(planId, { title });
     return updated[0];
@@ -69,7 +69,7 @@ export const updateWorkoutRoutineService = async (planId: number, title: string,
 export const deleteWorkoutRoutineService = async (planId: number, userId: number) => {
     const authorized = await repo.findRoutineWithOwnership(userId, planId);
     if (authorized.length === 0) {
-        throw new Errors.UnauthorizedError("User unauthorized or plan does not exist");
+        throw new Errors.NotFoundError("Plan not found");
     }
     await repo.deleteRoutine(planId);
 };
@@ -78,7 +78,7 @@ export const addExerciseToRoutineService = async (planId: number, exercisesIds: 
     const foundPlans = await repo.findRoutineWithCollection(planId, userId);
     const plan = foundPlans[0];
     if (!plan) {
-        throw new Errors.UnauthorizedError("Plan does not exist or user is not authorized");
+        throw new Errors.NotFoundError("Plan not found");
     }
 
     await repo.addExercisesToRoutineTransaction(planId, exercisesIds);
@@ -88,12 +88,12 @@ export const removeExerciseFromRoutineService = async (planId: number, exerciseI
     const foundPlans = await repo.findRoutineWithCollection(planId, userId);
     const plan = foundPlans[0];
     if (!plan) {
-        throw new Errors.UnauthorizedError("Plan does not exist or user is not authorized");
+        throw new Errors.NotFoundError("Plan not found");
     }
 
     const exerciseNotAlreadyAdded = await repo.findExerciseInRoutine(planId, exerciseId);
     if (exerciseNotAlreadyAdded.length === 0) {
-        throw new Errors.UnauthorizedError("Exercise does not exist in this plan");
+        throw new Errors.NotFoundError("Exercise does not exist in this plan");
     }
 
     await repo.deleteRoutineExercise(planId, exerciseId);
@@ -103,7 +103,7 @@ export const getExercisesForRoutineService = async (planId: number, userId: numb
     const foundPlan = await repo.findRoutineWithCollection(planId, userId);
     const plan = foundPlan[0];
     if (!plan) {
-        throw new Errors.UnauthorizedError("Plan does not exist or user is not authorized");
+        throw new Errors.NotFoundError("Plan not found");
     }
     return repo.findExercisesForPlan(planId);
 };

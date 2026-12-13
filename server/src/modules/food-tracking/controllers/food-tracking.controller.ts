@@ -21,7 +21,7 @@ export const getUserFoodsByDate = asyncHandler(async (req: Request, res: Respons
 
                 const foundMeals = await getUserFoodsByDateService(date, userId);
 
-                res.status(202).json({
+                res.status(200).json({
                     success: true,
                     message: "found food successfully",
                     data: foundMeals
@@ -47,7 +47,7 @@ export const logUserFoodForDate = asyncHandler(async (req: Request, res: Respons
                 // verify var date is actually a valid date
                 const isDate = isYYYYMMDD(date);
                 if (!isDate.success) {
-                    res.status(401).json({
+                    res.status(400).json({
                         success: false,
                         message: "date does not follow the format YYYY-MM-DD"
                     });
@@ -56,7 +56,7 @@ export const logUserFoodForDate = asyncHandler(async (req: Request, res: Respons
 
                 const insertedFood = await logUserFoodForDateService(date, foodId, userId, description, servingSize);
 
-                res.json({
+                res.status(201).json({
                     success: true, message: "Meal added successfully", insertedFood
                 });
         });

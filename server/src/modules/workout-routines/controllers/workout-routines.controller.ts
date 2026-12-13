@@ -13,8 +13,8 @@ export const getUserWorkoutCollections = asyncHandler(async (req: Request, res: 
                 // Call the service layer to fetch all collections belonging to this user
                 const foundCollections = await svc.getUserWorkoutCollectionsService(userId);
                 
-                // Return a 202 Accepted status with the fetched collections and a success message
-                res.status(202).json({
+                // Return a 200 OK status with the fetched collections and a success message
+                res.status(200).json({
                     success: true,
                     data: foundCollections,
                     message: "Collection Found Successfully"
@@ -32,8 +32,8 @@ export const createWorkoutCollection = asyncHandler(async (req: Request, res: Re
 
                 // Validation: Ensure the title is provided
                 if (!title) {
-                    // Return a 401 Unauthorized/Bad Request status if the title is missing
-                    res.status(401).json({ success: false, message: 'Title or Description are not given' });
+                    // Return a 400 Bad Request status if the title is missing
+                    res.status(400).json({ success: false, message: 'Title or Description are not given' });
                     // Exit the function early
                     return;
                 }
@@ -80,8 +80,8 @@ export const updateWorkoutCollection = asyncHandler(async (req: Request, res: Re
                 // Call the service layer, parsing the collectionId into an integer, to perform the update
                 const updated = await svc.updateWorkoutCollectionService(parseInt(collectionId), userId, title, description);
                 
-                // Return a 202 Accepted status containing the updated collection data
-                res.status(202).json({
+                // Return a 200 OK status containing the updated collection data
+                res.status(200).json({
                     success: true,
                     data: updated,
                     message: "Updated Collection Title Successfully"
@@ -108,8 +108,8 @@ export const deleteWorkoutCollection = asyncHandler(async (req: Request, res: Re
                 // Call the service layer, parsing the collectionId into an integer, to delete the collection
                 await svc.deleteWorkoutCollectionService(parseInt(collectionId), userId);
                 
-                // Return a 202 Accepted status indicating successful deletion
-                res.status(202).json({ success: true, message: "Removed Collection Successfully" });
+                // Return a 200 OK status indicating successful deletion
+                res.status(200).json({ success: true, message: "Removed Collection Successfully" });
         });
 
 // Controller to handle fetching a list of all workout plans inside a specific collection
