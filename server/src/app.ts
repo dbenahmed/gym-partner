@@ -14,6 +14,7 @@ import exerciseDatabaseRouter from "@/modules/exercise-search/routes/exercise-se
 import dashboardRouter from "@/modules/dashboard/routes/dashboard.route.js";
 import customFoodTrackingRouter from "@/modules/custom-food-tracking/routes/custom-food-tracking.route.js";
 import { config } from "@/config/env.js";
+import { pool } from "@/db/index.js";
 import errorHandler from "@/core/middlewares/error.middleware.js";
 
 const app = express();
@@ -57,10 +58,24 @@ app.use(foodTrackingRouter);
 app.use(exerciseDatabaseRouter);
 app.use(dashboardRouter);
 app.use(customFoodTrackingRouter);
-app.use(errorHandler);
 
-app.get("/", async (req, res) => {
-  res.send("server is running");
+app.get("/", (req, res) => {
+  res.status(200).json({ success: true, message: "server is running" });
 });
+
+app.get("/health", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.status(200).json({ success: true, status: "ok" });
+  } catch {
+    res.status(503).json({ success: false, status: "error" });
+  }
+});
+
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: "Route not found" });
+});
+
+app.use(errorHandler);
 
 export default app;
